@@ -1,3 +1,13 @@
+## 0.1.104
+
+Mirror `contracts v0.14.0` (the additive `surface.overlay` role) alongside the
+`dotfiles-assets v1.0.0` corpus that vendors it. The composition tuple
+`contracts` pin, `verify_generation_contract_tag`,
+`verify_skins_expected_contract_tag`, the vendored contract fixture and the
+hardcoded assertions move to `v0.14.0`; the required six surface roles and the
+seven-path host allowlist are unchanged. Release metadata is `0.1.104`. No
+engine behavior change beyond the accepted contract tag.
+
 ## 0.1.103
 
 Mirror `dotfiles-assets v1.0.0` (the `schema_major 2` icons corpus release and

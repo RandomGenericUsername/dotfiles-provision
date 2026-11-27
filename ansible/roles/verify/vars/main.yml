@@ -56,7 +56,7 @@ verify_xdg_state_home: "{{ ansible_facts.env.XDG_STATE_HOME | default(ansible_fa
 verify_state_current_dir: "{{ verify_xdg_state_home | trim }}/dotfiles/current"
 
 # verify_state_generation_manifest / _palette_dir / _appearance_dir: the v3
-#   generation layout (contracts generations.md v0.12.0 §1). The manifest is
+#   generation layout (contracts generations.md v0.14.0 §1). The manifest is
 #   written last inside generations/<genHash>/ and its generationHash must equal
 #   the `current` target basename. Palette consumers resolve through
 #   current/palette/... (provisioning-owned stable links), and app runtime
@@ -66,9 +66,9 @@ verify_state_generation_manifest: "{{ verify_state_current_dir }}/manifest.json"
 verify_state_current_palette_dir: "{{ verify_state_current_dir }}/palette"
 verify_state_appearance_dir: "{{ verify_state_current_dir }}/appearance"
 verify_generation_manifest_version: 3
-verify_generation_contract_tag: v0.12.0
+verify_generation_contract_tag: v0.14.0
 verify_generation_tokens_path: appearance/tokens.json
-# contracts v0.12.0 host allowlist: the window/toplevel and panel geometry
+# contracts v0.14.0 host allowlist: the window/toplevel and panel geometry
 # plus the inner card/control/cell rectangle radii. Window padding/opacity and
 # the pill radius are never recorded.
 verify_generation_host_default_paths:
@@ -254,7 +254,7 @@ verify_skins_template_files:
   - wlogout.gtk.css.j2
 #: v1.0.0 ships two non-CSS artifact templates: rofi/rasi and kitty/conf.
 #: They are NOT CSS targets and must never be validated as one (contracts
-#: v0.12.0 keeps CSS exclusively in appearance.targets).
+#: v0.14.0 keeps CSS exclusively in appearance.targets).
 verify_skins_artifact_files:
   - rofi.rasi.j2
   - kitty.conf.j2
@@ -543,14 +543,11 @@ verify_skins_contract_paths: >-
   {{ verify_skins_contract_files | map('regex_replace', '^',
      verify_skins_contracts_dir ~ '/') | list }}
 #: The engine's accepted skins contract tag mirrors the composition tuple
-#: `contracts` pin (v0.12.0, the rectangle-radii release); the corpus tag and
-#: the contract pin are versioned separately. NOTE: dotfiles-assets v1.0.0
-#: vendors contracts v0.14.0, so a real provision of the v1.0.0 skin plane
-#: fails this check until the tuple moves (tracked outside this corpus-tag
-#: mirror). The PIN, the four canonical vendored schemas (appearance
-#: manifest/json/artifact + generation) and the local schema envelope must all
-#: name the same tag.
-verify_skins_expected_contract_tag: v0.12.0
+#: `contracts` pin (v0.14.0, the additive `surface.overlay` release). The
+#: pinned `dotfiles-assets v1.0.0` corpus vendors the same tag. The PIN, the
+#: four canonical vendored schemas (appearance manifest/json/artifact +
+#: generation) and the local schema envelope must all name the same tag.
+verify_skins_expected_contract_tag: v0.14.0
 #: The resolved runtime document (`tokens.json`) is validated by the vendored
 #: `appearance-json` contract: version 2 plus the five fully resolved groups.
 verify_skins_resolved_token_groups:

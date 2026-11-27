@@ -493,7 +493,7 @@ def _write_deployed_skins(spine: Path) -> None:
             {
                 "schema_major": 2,
                 "canonical": {
-                    "tag": "v0.12.0",
+                    "tag": "v0.14.0",
                     "vendored": True,
                     "paths": [
                         "schemas/appearance-manifest.schema.json",
@@ -535,7 +535,7 @@ def _write_deployed_skins(spine: Path) -> None:
         )
         + "\n"
     )
-    pin_lines = ["contracts=v0.12.0\n"]
+    pin_lines = ["contracts=v0.14.0\n"]
     for name, body in _SKIN_CONTRACT_BODIES.items():
         (contracts / name).write_text(body)
         pin_lines.append(
@@ -2283,10 +2283,10 @@ class TestVerifyVars:
     def test_skins_pin_is_v0180_with_the_v0110_contract_and_templates(self) -> None:
         """REQ-043: assets v1.0.0 ships five manifests and twelve templates
         (ten CSS targets plus kitty/rofi artifacts); the accepted contract tag
-        is tracked separately at v0.12.0."""
+        is tracked separately at v0.14.0."""
         data = _vars()
         assert str(data["verify_assets_pinned_tag"]) == "v1.0.0"
-        assert str(data["verify_skins_expected_contract_tag"]) == "v0.12.0"
+        assert str(data["verify_skins_expected_contract_tag"]) == "v0.14.0"
         assert [str(item) for item in data["verify_skins_manifest_names"]] == [
             "glass",
             "flat",
@@ -3924,11 +3924,11 @@ class TestVerifySkinPlane:
         self, tmp_path: Path
     ) -> None:
         """REQ-041: the deployed skins schema names the accepted contracts
-        tag v0.12.0 and vendors the fourth canonical (generation) schema."""
+        tag v0.14.0 and vendors the fourth canonical (generation) schema."""
         install = tmp_path / "spine"
         _write_deployed_skins(install)
         schema = json.loads((install / "skins" / "schema.json").read_text())
-        assert schema["canonical"]["tag"] == "v0.12.0"
+        assert schema["canonical"]["tag"] == "v0.14.0"
         assert "skins/contracts/generation-manifest.schema.json" in schema[
             "canonical"
         ]["vendored_paths"]
@@ -3939,7 +3939,7 @@ class TestVerifySkinPlane:
         assert result.returncode == 0, output
         assert "failed=0" in output, output
 
-    @pytest.mark.parametrize("tag", ["v0.7.0", "v0.14.0"])
+    @pytest.mark.parametrize("tag", ["v0.7.0", "v0.12.0"])
     def test_skin_plane_rejects_a_stale_contract_tag(
         self, tmp_path: Path, tag: str
     ) -> None:
@@ -3955,10 +3955,10 @@ class TestVerifySkinPlane:
         )
         output = result.stdout + result.stderr
         assert result.returncode != 0, (
-            f"canonical tag {tag} must fail the v0.12.0 envelope gate"
+            f"canonical tag {tag} must fail the v0.14.0 envelope gate"
         )
         assert "is not the pinned Appearance v2 envelope" in output, output
-        assert "v0.12.0" in output, output
+        assert "v0.14.0" in output, output
 
     def test_skin_plane_rejects_a_missing_canonical_tag(
         self, tmp_path: Path
@@ -3978,7 +3978,7 @@ class TestVerifySkinPlane:
     def test_skin_plane_rejects_a_missing_generation_vendored_path(
         self, tmp_path: Path
     ) -> None:
-        """BUG-012: v0.12.0 vendors generation-manifest.schema.json; dropping it
+        """BUG-012: v0.14.0 vendors generation-manifest.schema.json; dropping it
         from the envelope must fail rather than silently pass the delegate set."""
         install = tmp_path / "spine"
         _write_deployed_skins(install)
@@ -3993,7 +3993,7 @@ class TestVerifySkinPlane:
         )
         output = result.stdout + result.stderr
         assert result.returncode != 0, (
-            "a missing generation vendored path must fail the v0.12.0 envelope"
+            "a missing generation vendored path must fail the v0.14.0 envelope"
         )
         assert "is not the pinned Appearance v2 envelope" in output, output
 
@@ -4028,7 +4028,7 @@ class TestVerifySkinPlane:
 
 
     def test_skin_plane_rejects_a_missing_window_role(self, tmp_path: Path) -> None:
-        """contracts v0.12.0: surface.window is required, never aliased."""
+        """contracts v0.14.0: surface.window is required, never aliased."""
         install = tmp_path / "spine"
         _write_deployed_skins(install)
         manifest = install / "skins" / "manifests" / "glass.toml"
@@ -4610,7 +4610,7 @@ class TestVerifyRuntime:
         manifest_path.write_text(json.dumps(manifest) + "\n")
 
     def test_verify_accepts_a_host_bearing_generation(self) -> None:
-        """contracts v0.12.0: the optional host block is valid runtime output."""
+        """contracts v0.14.0: the optional host block is valid runtime output."""
         ansible_playbook = shutil.which("ansible-playbook")
         if ansible_playbook is None:
             pytest.skip("ansible-playbook not installed; skipping execution test")

@@ -1,7 +1,7 @@
 """Generations v3 deployment/locality contracts for the provisioning engine.
 
 These tests pin the wave-4 boundary from `dotfiles-v3/docs/107-generations-v3.md`
-§2.7 and contracts `generations.md` v0.12.0 §6:
+§2.7 and contracts `generations.md` v0.14.0 §6:
 
 - provisioning owns stable links for non-runtime palette consumers and points
   them at `state/current/palette/...`;
@@ -212,7 +212,7 @@ class TestStableConsumerLinks:
 class TestVerifyGenerationLayout:
     def test_verify_expects_contracts_v0110_generation(self) -> None:
         data = _vars("verify")
-        assert data["verify_generation_contract_tag"] == "v0.12.0"
+        assert data["verify_generation_contract_tag"] == "v0.14.0"
         assert data["verify_generation_manifest_version"] == 3
         assert data["verify_state_generation_manifest"] == (
             "{{ verify_state_current_dir }}/manifest.json"
@@ -483,16 +483,16 @@ class TestStableLinksExecution:
 
 
 _CONTRACTS_FIXTURE = (
-    Path(__file__).resolve().parent.parent / "fixtures" / "contracts" / "v0.12.0"
+    Path(__file__).resolve().parent.parent / "fixtures" / "contracts" / "v0.14.0"
 )
 
 
-class TestVendoredContractsV0120:
-    """The engine vendors the v0.12.0 generation/appearance schemas it validates."""
+class TestVendoredContractsV0140:
+    """The engine vendors the v0.14.0 generation/appearance schemas it validates."""
 
-    def test_pin_names_contracts_v0120_and_matches_every_schema_digest(self) -> None:
+    def test_pin_names_contracts_v0140_and_matches_every_schema_digest(self) -> None:
         pin = (_CONTRACTS_FIXTURE / "PIN").read_text()
-        assert "contracts=v0.12.0" in pin
+        assert "contracts=v0.14.0" in pin
         import hashlib
 
         for schema in _CONTRACTS_FIXTURE.glob("*.schema.json"):
@@ -596,7 +596,7 @@ class TestVendoredContractsV0120:
         assert manifest["intent"]["host"] == manifest["host"]["fingerprint"]
 
     def test_generation_manifest_schema_accepts_rectangle_host_radii(self) -> None:
-        """contracts v0.12.0 delegates window/panel geometry plus card/control/cell radii."""
+        """contracts v0.14.0 delegates window/panel geometry plus card/control/cell radii."""
         import json
 
         schema = json.loads(
@@ -645,7 +645,7 @@ class TestVendoredContractsV0120:
         assert manifest["intent"]["host"] == manifest["host"]["fingerprint"]
 
     def test_host_window_manifest_records_the_window_defaults(self) -> None:
-        """contracts v0.12.0 adds the required window role and its host paths."""
+        """contracts v0.14.0 adds the required window role and its host paths."""
         import json
 
         manifest = json.loads(
@@ -678,7 +678,7 @@ class TestVendoredContractsV0120:
         assert "surface.pill.radius" not in allowed
 
     def test_appearance_manifest_schema_requires_window_and_opacity(self) -> None:
-        """contracts v0.12.0: six required surface roles with a unitless
+        """contracts v0.14.0: six required surface roles with a unitless
         [0,1] window opacity; window is never an alias of panel."""
         import json
 

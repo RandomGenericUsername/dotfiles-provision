@@ -2432,7 +2432,7 @@
       declare {{ verify_generation_tokens_path }} plus one
       appearance/<configDir>.css target per app, mode must agree across
       mode/skin/intent, and an optional host block must carry a hyprland v1
-      fingerprint with non-empty defaults drawn only from the v0.12.0
+      fingerprint with non-empty defaults drawn only from the v0.14.0
       window/panel/rectangle allowlist plus a matching intent.host. Every
       optional non-CSS artifact must name appearance/<consumer>.<format> with
       format rasi/conf/theme (never .css), be unique across both families and

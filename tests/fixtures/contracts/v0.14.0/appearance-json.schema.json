@@ -1,8 +1,8 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://dotfiles.local/schemas/appearance-manifest.schema.json",
-  "title": "Appearance manifest (schemaVersion 2)",
-  "description": "Canonical appearance manifest for the v2 appearance plane. The nested token groups describe six required surface roles (window, panel, card, cell, control, pill), interaction states, type, ink and namespaced layout metrics; optional mode.dark/mode.light groups are same-shape overrides selected from the palette mode. surface.window is the outer/application toplevel role and is required: there is no panel alias or fallback. The optional root host policy delegates only an explicit allowlist of logical token paths to a live host and never changes a token type. All lengths are unitless JSON numbers rendered as CSS px (letter-spacing renders as em, font-weight stays unitless); only surface.window.opacity is a unitless [0,1] number and is never derived from an alpha() paint. Paint values are palette role expressions only: no literal hex, no transitions and no structure/variant tokens.",
+  "$id": "https://dotfiles.local/schemas/appearance-json.schema.json",
+  "title": "Resolved appearance token map (version 2)",
+  "description": "A runtime-resolved tokens.json: version 2 plus the six fully resolved surface roles (plus an optional overlay role) (window, panel, card, cell, control, pill) and the state/type/ink/layout groups. surface.window is required and is never aliased from surface.panel. Mode overrides are already applied, so this document has no mode or palette fields. All lengths are unitless JSON numbers; letter-spacing renders as em, font-weight stays unitless and only surface.window.opacity is a unitless [0,1] number. No structure/variant keys and no literal hex.",
   "status": "frozen",
   "type": "object",
   "additionalProperties": false,
@@ -10,99 +10,35 @@
     "$ref": "#/definitions/forbiddenName"
   },
   "required": [
-    "schemaVersion",
-    "name",
-    "groups"
+    "version",
+    "surface",
+    "state",
+    "type",
+    "ink",
+    "layout"
   ],
   "properties": {
-    "schemaVersion": {
+    "version": {
       "const": 2,
-      "description": "Appearance manifest version; exactly 2. The window role is required inside this version, so a pre-window manifest is rejected rather than aliased."
+      "description": "Resolved appearance token map version; exactly 2. The window role is required inside this version."
     },
-    "name": {
-      "type": "string",
-      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
-      "description": "Appearance/skin name; v2 ships glass, flat and paper."
+    "surface": {
+      "$ref": "#/definitions/surfaceGroup"
     },
-    "groups": {
-      "type": "object",
-      "additionalProperties": false,
-      "propertyNames": {
-        "$ref": "#/definitions/forbiddenName"
-      },
-      "properties": {
-        "surface": {
-          "$ref": "#/definitions/surfaceGroup"
-        },
-        "state": {
-          "$ref": "#/definitions/stateGroup"
-        },
-        "type": {
-          "$ref": "#/definitions/typeGroup"
-        },
-        "ink": {
-          "$ref": "#/definitions/inkGroup"
-        },
-        "layout": {
-          "$ref": "#/definitions/layoutGroup"
-        }
-      },
-      "required": [
-        "surface",
-        "state",
-        "type",
-        "ink",
-        "layout"
-      ]
+    "state": {
+      "$ref": "#/definitions/stateGroup"
     },
-    "mode": {
-      "$ref": "#/definitions/modeOverrides"
+    "type": {
+      "$ref": "#/definitions/typeGroup"
     },
-    "host": {
-      "$ref": "#/definitions/hostPolicy"
+    "ink": {
+      "$ref": "#/definitions/inkGroup"
+    },
+    "layout": {
+      "$ref": "#/definitions/layoutGroup"
     }
   },
   "definitions": {
-    "hostPolicy": {
-      "type": "object",
-      "additionalProperties": false,
-      "propertyNames": {
-        "$ref": "#/definitions/forbiddenName"
-      },
-      "required": [
-        "inherit"
-      ],
-      "properties": {
-        "inherit": {
-          "type": "array",
-          "minItems": 1,
-          "uniqueItems": true,
-          "items": {
-            "type": "string",
-            "enum": [
-              "surface.window.radius",
-              "surface.window.border-width",
-              "surface.panel.radius",
-              "surface.panel.border-width",
-              "surface.card.radius",
-              "surface.control.radius",
-              "surface.cell.radius"
-            ]
-          },
-          "description": "Allowlist of logical appearance token paths that may follow the live host. It delegates the outer window/toplevel and panel geometry, plus the inner card/control/cell rectangle radii. `surface.pill.radius` is deliberately absent: the pill's capsule identity stays explicit. `surface.window.padding` and `surface.window.opacity` are not delegable. This is not a token group: it cannot name layout, padding, gap, type, paint or colour paths, and it cannot delegate a card/control/cell border width."
-        },
-        "fallback": {
-          "type": "string",
-          "enum": [
-            "skin",
-            "error"
-          ],
-          "default": "skin",
-          "description": "Headless or invalid-host policy: use the skin's concrete value, or fail the generation before publishing."
-        }
-      },
-      "description": "Optional per-skin host-default policy. It may delegate only the window and panel geometry (radius and border width for the panel window) plus the inner card/control/cell rectangle radii; the pill radius stays explicit. Window padding, window opacity and every other token stay explicit. No host value is a colour and no host value may inject structure."
-    },
     "paletteRole": {
       "type": "string",
       "enum": [
@@ -621,6 +557,9 @@
         },
         "pill": {
           "$ref": "#/definitions/pillRole"
+        },
+        "overlay": {
+          "$ref": "#/definitions/overlayRole"
         }
       },
       "required": [
@@ -837,6 +776,46 @@
         }
       },
       "description": "Optional mode.dark / mode.light group overrides. Generation selects exactly one from the palette mode and expands templates afterwards."
+    },
+    "overlayRole": {
+      "type": "object",
+      "additionalProperties": false,
+      "propertyNames": {
+        "$ref": "#/definitions/forbiddenName"
+      },
+      "properties": {
+        "bg": {
+          "$ref": "#/definitions/paint"
+        },
+        "border": {
+          "$ref": "#/definitions/borderPaint"
+        },
+        "border-width": {
+          "$ref": "#/definitions/nonNegativeNumber"
+        },
+        "radius": {
+          "$ref": "#/definitions/nonNegativeNumber"
+        },
+        "padding": {
+          "$ref": "#/definitions/nonNegativeNumber"
+        },
+        "shadow": {
+          "$ref": "#/definitions/shadowValue"
+        },
+        "blur": {
+          "$ref": "#/definitions/blurValue"
+        }
+      },
+      "required": [
+        "bg",
+        "border",
+        "border-width",
+        "radius",
+        "padding",
+        "shadow",
+        "blur"
+      ],
+      "description": "Optional layer-shell overlay role (AGS overlays such as the wallpaper selector). Same paint/geometry shape as panel; the app owns layout and content, the skin owns this surface paint. Additive: manifests that predate it stay valid."
     }
   }
 }
