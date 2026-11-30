@@ -21,7 +21,7 @@ so the done-criterion failed even though all 73 @surface artifacts exist.
 
 ## Acceptance
 
-- [ ] `verify_icons_samples` names only artifacts the live render produces.
-- [ ] `make gates-pin` exits 0; `make release-preflight TAG=v0.1.110` clean.
-- [ ] Annotated tag `v0.1.110` created, `main` fast-forwarded/pushed.
+- [x] `verify_icons_samples` names only artifacts the live render produces.
+- [x] `make gates-pin` exits 0; `make release-preflight TAG=v0.1.110` clean.
+- [x] Annotated tag `v0.1.110` created, `main` fast-forwarded/pushed.
 - [ ] The bootstrap re-run passes the rendered-icons verify.
