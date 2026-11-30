@@ -2664,10 +2664,9 @@ class TestVerifyVars:
         assert str(data["verify_itr_pin_file"]) == (
             "{{ verify_cli_tools_checkout_root }}/itr/pinned"
         )
-        assert "cli_tools_tags" in str(data["verify_itr_contract_version"])
-        assert render_pin(data["verify_itr_contract_version"]) == tags["itr"].removeprefix(
-            "v"
-        )
+        # REQ-076: itr's contract token is its OWN pinned cli-invocation-contract
+        # (pyproject), which no longer tracks the itr tag. Mirror it literally.
+        assert str(data["verify_itr_contract_version"]) == "0.2.0"
 
         # REQ-014: the role reads this manifest at run time; the fact the later
         # roles consume is exactly its name→tag mapping. Rendering the derived
