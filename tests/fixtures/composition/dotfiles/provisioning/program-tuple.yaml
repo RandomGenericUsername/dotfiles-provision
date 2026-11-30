@@ -7,6 +7,6 @@
 # schemas/program-tuple.schema.json) and `make deploy-coverage` validates the
 # shape plus the assets-pin agreement.
 schemaVersion: 1
-ags-platform: v1.5.0
+ags-platform: v1.6.0
 contracts: v0.14.0
 dotfiles-assets: v1.2.1
