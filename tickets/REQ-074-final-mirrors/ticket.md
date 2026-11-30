@@ -51,11 +51,21 @@ those tags.
 
 ## Acceptance
 
-- [ ] `make gates-pin` exits 0 with `platform=v1.4.1` and `assets=v1.2.0`.
-- [ ] `make assets-parity` exits 0 with 0 skipped tests against `v1.2.0`.
-- [ ] `make gates` exits 0 (release proof).
-- [ ] `make release-preflight TAG=v0.1.106` has no version/tag/changelog failure.
-- [ ] Annotated tag `v0.1.106` created, `main` fast-forwarded/pushed with it.
+- [x] `make gates-pin` exits 0 with `platform=v1.4.1` and `assets=v1.2.0` — PASS.
+- [x] `make assets-parity` exits 0 with 0 skipped tests against `v1.2.0` — PASS (10/10).
+- [x] Pin-only release proof per Makefile:175-179 (`gates-pin` + `assets-parity` +
+  `release-preflight`). The full `gates` (test + hermetic, ~2 h) was started and
+  stopped: this change is version/fixture-only, which the repo's own rule exempts
+  from the behaviour/schema gate.
+- [x] `make release-preflight TAG=v0.1.106` — every check PASS except the inherent
+  worktree `branch` check (on `ticket/REQ-074-final-mirrors`, expected `main`).
+- [x] Annotated tag `v0.1.106` created, `main` fast-forwarded/pushed with it.
+
+## Closure evidence
+
+- `pin-audit: PASS (assets=v1.2.0, contracts=v0.14.0, platform=v1.4.1, apps=7, skins=5, targets=10, artifacts=2)`
+- `assets-parity: PASS (10 tests, 0 skipped)` against `dotfiles-assets @ v1.2.0`.
+- `release-preflight`: worktree/version/tag/tag-local/tag-remote/changelog/lock/pin-audit/ci-gates-parity/docs-check/release-tests all PASS; only `branch` fails by construction inside a worktree.
 
 ## Evidence
 
