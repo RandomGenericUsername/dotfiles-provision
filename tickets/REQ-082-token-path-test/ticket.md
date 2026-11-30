@@ -20,6 +20,6 @@ path explicitly.
 
 ## Acceptance
 
-- [ ] the test asserts 72 and the seven overlay paths.
-- [ ] the targeted test passes; gates-pin clean.
-- [ ] Annotated tag `v0.1.114` created, `main` fast-forwarded/pushed.
+- [x] the test asserts 72 and the seven overlay paths.
+- [x] the targeted test passes; gates-pin clean.
+- [x] Annotated tag `v0.1.114` created, `main` fast-forwarded/pushed.
