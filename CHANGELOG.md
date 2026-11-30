@@ -1,3 +1,14 @@
+## 0.1.120
+
+Mirror `ags-platform v1.6.0` in the engine pins.
+
+An additive release: v1.6.0 ships the desktop panel kit (ten panel definitions
+plus presentational components) under `kit/desktop/` in inert mode. No contract
+break — the unit entry point, ports, adapters and `icons.json` are unchanged,
+and all nine representative `verify_ags_platform_unit_files` entries still exist
+at the tag. The platform pin moves `v1.5.0 -> v1.6.0` in the `ags_platform`
+role, the verify mirror, the fixture tuple and the unit pin assertions.
+
 ## 0.1.119
 
 Add the GloView unit to the verify fixture.
