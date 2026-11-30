@@ -6125,6 +6125,31 @@ def _build_provisioned_layout(
         )
         (wants / unit_name).symlink_to(unit_file)
 
+    # REQ-071: the GloView activation contract (systemd --user oneshot):
+    # unit + enabled wants link + the executable activator/rebuild helper.
+    gloview_unit = user_units / "dotfiles-gloview.service"
+    gloview_unit.write_text(
+        "[Unit]\n"
+        "Description=Load the GloView Hyprland plugin and verify its ABI\n"
+        "After=dbus.socket graphical-session.target dotfiles-ags-notifications.service\n"
+        "\n"
+        "[Service]\n"
+        "Type=oneshot\n"
+        "RemainAfterExit=yes\n"
+        f'ExecStart="{home}/.local/bin/gloview-activate"\n'
+        "\n"
+        "[Install]\n"
+        "WantedBy=graphical-session.target\n"
+    )
+    gloview_wants = user_units / "graphical-session.target.wants"
+    gloview_wants.mkdir(parents=True, exist_ok=True)
+    (gloview_wants / "dotfiles-gloview.service").symlink_to(gloview_unit)
+    for script in ("gloview-activate", "gloview-rebuild"):
+        script_path = home / ".local" / "bin" / script
+        script_path.parent.mkdir(parents=True, exist_ok=True)
+        script_path.write_text("#!/bin/sh\nexit 0\n")
+        script_path.chmod(0o755)
+
     # NOTE: no palette fragments are placed (Epic 4 — the runtime seeder
     # owns the R2 consumer symlink, created above).
 

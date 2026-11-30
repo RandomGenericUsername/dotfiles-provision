@@ -1,3 +1,11 @@
+## 0.1.119
+
+Add the GloView unit to the verify fixture.
+
+REQ-071 added the GloView activation contract to verify, but the synthetic
+layout never installed the unit/wants link/scripts, leaving the
+autostart/verify tests red on main. Test-only change.
+
 ## 0.1.118
 
 Update the verify icons fixture to the v2 `@surface` samples.
