@@ -2,7 +2,7 @@
 id: REQ-081
 title: "Mirror dotfiles-assets v1.2.1 (restored skins rules) and release 0.1.113"
 kind: requirement
-status: in-progress
+status: done
 lane: direct
 links:
   openspec: none

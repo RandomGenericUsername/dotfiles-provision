@@ -118,4 +118,4 @@
 - [REQ-072-contracts-v0140/ticket.md](./REQ-072-contracts-v0140/ticket.md) — Mirror contracts v0.14.0 (additive surface.overlay) | `done` | worktree: .worktrees/REQ-072/ | branch: ticket/REQ-072-contracts-v0140 | tag: v0.1.104
 - [REQ-073-platform-v130-mirror/ticket.md](./REQ-073-platform-v130-mirror/ticket.md) — Mirror ags-platform v1.3.0 (surface-aware icon chain, schemaVersion 2) | `done` | worktree: .worktrees/REQ-073/ | branch: ticket/REQ-073-platform-v130-mirror | tag: v0.1.105
 - [REQ-074-final-mirrors/ticket.md](./REQ-074-final-mirrors/ticket.md) — Mirror ags-platform v1.4.1 and dotfiles-assets v1.2.0 (final pin sweep) | `in-progress` | worktree: .worktrees/REQ-074/ | branch: ticket/REQ-074-final-mirrors | tag: pending
-- [REQ-081-assets-v121/ticket.md](./REQ-081-assets-v121/ticket.md) — Mirror dotfiles-assets v1.2.1 (restored skins rules) | `in-progress` | worktree: .worktrees/REQ-081/ | branch: ticket/REQ-081-assets-v121 | tag: pending
+- [REQ-081-assets-v121/ticket.md](./REQ-081-assets-v121/ticket.md) — Mirror dotfiles-assets v1.2.1 (restored skins rules) | `done` | worktree: .worktrees/REQ-081/ | branch: ticket/REQ-081-assets-v121 | tag: v0.1.113
