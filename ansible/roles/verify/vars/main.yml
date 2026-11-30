@@ -704,7 +704,7 @@ verify_cli_tools_checkout_root: "{{ install_dir | trim }}/cli-tools"
 verify_itr_version: "{{ cli_tools_tags.itr }}"
 verify_itr_checkout: "{{ verify_cli_tools_checkout_root }}/itr/{{ verify_itr_version }}"
 verify_itr_pin_file: "{{ verify_cli_tools_checkout_root }}/itr/pinned"
-verify_itr_contract_version: "{{ cli_tools_tags.itr | regex_replace('^v', '') }}"
+verify_itr_contract_version: "0.2.0"  # itr's pinned cli-invocation-contract (pyproject), NOT the itr tag
 
 # verify_runtime_*: the same three legs for the host runtime (REQ-002/REQ-006).
 #   `dotfiles-runtime` has no `--version` flag and no contract token: the
