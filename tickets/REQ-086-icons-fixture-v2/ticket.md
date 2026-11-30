@@ -21,7 +21,7 @@ test expects) the 13 current samples.
 
 ## Acceptance
 
-- [ ] the fixture writes the 13 `@surface` samples; the test expects them.
-- [ ] the autostart/verify tests pass.
-- [ ] `make gates-pin` exits 0; `make release-preflight TAG=v0.1.118` clean.
-- [ ] Annotated tag `v0.1.118` created, `main` fast-forwarded/pushed.
+- [x] the fixture writes the 13 `@surface` samples; the test expects them.
+- [x] the autostart/verify tests pass.
+- [x] `make gates-pin` exits 0; `make release-preflight TAG=v0.1.118` clean.
+- [x] Annotated tag `v0.1.118` created, `main` fast-forwarded/pushed.
