@@ -23,7 +23,7 @@ without duplicating the runtime's pointer ownership.
 
 ## Acceptance
 
-- [ ] verify waits for the theme path (60 s) before the stat/assert.
-- [ ] `make gates-pin` exits 0; `make release-preflight TAG=v0.1.111` clean.
-- [ ] Annotated tag `v0.1.111` created, `main` fast-forwarded/pushed.
+- [x] verify waits for the theme path (60 s) before the stat/assert.
+- [x] `make gates-pin` exits 0; `make release-preflight TAG=v0.1.111` clean.
+- [x] Annotated tag `v0.1.111` created, `main` fast-forwarded/pushed.
 - [ ] The bootstrap re-run passes the btop theme verify.
