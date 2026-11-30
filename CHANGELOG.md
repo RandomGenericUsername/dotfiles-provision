@@ -1,3 +1,12 @@
+## 0.1.114
+
+Update the token-path count test for the overlay paths.
+
+REQ-077 added the seven `surface.overlay.*` token paths (65 -> 72) without
+updating the unit assertion, so `make gates` was red on main while the
+pin-only lane stayed green. The test now asserts 72 and names each overlay
+path. Test-only change.
+
 ## 0.1.113
 
 Mirror `dotfiles-assets v1.2.1` in the engine pins.

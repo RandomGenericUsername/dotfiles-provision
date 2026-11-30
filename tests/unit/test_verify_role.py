@@ -2316,7 +2316,17 @@ class TestVerifyVars:
         assert "verify_skins_templates_dir" in str(
             data["verify_skins_template_paths"]
         )
-        assert len(data["verify_skins_token_paths"]) == 65
+        assert len(data["verify_skins_token_paths"]) == 72
+        for overlay_path in (
+            "surface.overlay.bg",
+            "surface.overlay.border",
+            "surface.overlay.border-width",
+            "surface.overlay.radius",
+            "surface.overlay.padding",
+            "surface.overlay.shadow",
+            "surface.overlay.blur",
+        ):
+            assert overlay_path in data["verify_skins_token_paths"], overlay_path
         assert "surface.window.border-width" in data["verify_skins_token_paths"]
         assert "surface.window.opacity" in data["verify_skins_token_paths"]
         assert "surface.panel.border-width" in data["verify_skins_token_paths"]
