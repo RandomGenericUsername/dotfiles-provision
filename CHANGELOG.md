@@ -1,3 +1,12 @@
+## 0.1.117
+
+Add the overlay group to the verify skin-manifest fixture.
+
+The verify skin-manifest check requires every CSS token path, including the
+seven `surface.overlay.*` paths added with contracts v0.14.0 (REQ-077). The
+synthetic manifests lacked the overlay group, leaving the autostart/verify
+tests red on main. Test-only change.
+
 ## 0.1.116
 
 Fix the verify fixture's icons `schema_major` (1 -> 2).
