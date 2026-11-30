@@ -116,4 +116,4 @@
 - [REQ-070-bar-v0637/ticket.md](./REQ-070-bar-v0637/ticket.md) — Pin ags-bar v0.6.37 (skin-tinted bare Bluetooth header) | `in-progress` | tag: pending
 - [REQ-071-assets-v100/ticket.md](./REQ-071-assets-v100/ticket.md) — Mirror dotfiles-assets v1.0.0 (icons schema_major 2 corpus release) | `done` | worktree: .worktrees/REQ-071/ | branch: ticket/REQ-071-assets-v100 | tag: v0.1.103
 - [REQ-072-contracts-v0140/ticket.md](./REQ-072-contracts-v0140/ticket.md) — Mirror contracts v0.14.0 (additive surface.overlay) | `done` | worktree: .worktrees/REQ-072/ | branch: ticket/REQ-072-contracts-v0140 | tag: v0.1.104
-- [REQ-073-platform-v130-mirror/ticket.md](./REQ-073-platform-v130-mirror/ticket.md) — Mirror ags-platform v1.3.0 (surface-aware icon chain, schemaVersion 2) | `in-progress` | worktree: .worktrees/REQ-073/ | branch: ticket/REQ-073-platform-v130-mirror | tag: pending
+- [REQ-073-platform-v130-mirror/ticket.md](./REQ-073-platform-v130-mirror/ticket.md) — Mirror ags-platform v1.3.0 (surface-aware icon chain, schemaVersion 2) | `done` | worktree: .worktrees/REQ-073/ | branch: ticket/REQ-073-platform-v130-mirror | tag: v0.1.105
