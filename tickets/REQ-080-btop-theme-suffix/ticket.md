@@ -22,7 +22,7 @@ extension. Verify now normalises the selected name to the on-disk filename
 
 ## Acceptance
 
-- [ ] verify waits/stats `themes/<name>.theme` for both name forms.
-- [ ] `make gates-pin` exits 0; `make release-preflight TAG=v0.1.112` clean.
-- [ ] Annotated tag `v0.1.112` created, `main` fast-forwarded/pushed.
+- [x] verify waits/stats `themes/<name>.theme` for both name forms.
+- [x] `make gates-pin` exits 0; `make release-preflight TAG=v0.1.112` clean.
+- [x] Annotated tag `v0.1.112` created, `main` fast-forwarded/pushed.
 - [ ] The bootstrap re-run passes the btop theme verify.
