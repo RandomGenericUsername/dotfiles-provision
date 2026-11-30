@@ -1,3 +1,12 @@
+## 0.1.112
+
+Normalise the btop `color_theme` filename in verify.
+
+btop names the theme WITHOUT the `.theme` suffix and appends it while
+scanning; the studio now writes `colors.btop`, so the raw-name stat could
+never resolve. Verify normalises the selected name to the on-disk filename
+before waiting/statting (both forms accepted).
+
 ## 0.1.111
 
 Wait for the runtime btop theme repoint before asserting it.

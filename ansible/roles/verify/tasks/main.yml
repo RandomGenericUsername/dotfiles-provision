@@ -3062,16 +3062,27 @@
          | default(verify_btop_default_theme, true) }}
   when: not ansible_check_mode
 
+# btop's `color_theme` names the theme WITHOUT the `.theme` suffix (it appends
+# the suffix while scanning its theme dirs). The studio may write either form,
+# so normalise to the on-disk filename before waiting/statting.
+- name: Resolve the on-disk theme filename
+  ansible.builtin.set_fact:
+    verify_btop_selected_file: >-
+      {{ verify_btop_selected_theme
+         if verify_btop_selected_theme.endswith('.theme')
+         else verify_btop_selected_theme ~ '.theme' }}
+  when: not ansible_check_mode
+
 - name: Wait for the runtime to repoint the selected btop theme into the spine
   ansible.builtin.wait_for:
-    path: "{{ verify_btop_themes_dir }}/{{ verify_btop_selected_theme }}"
+    path: "{{ verify_btop_themes_dir }}/{{ verify_btop_selected_file }}"
     state: present
     timeout: 60
   when: not ansible_check_mode
 
 - name: Stat the theme selected by btop.conf in the spine themes dir
   ansible.builtin.stat:
-    path: "{{ verify_btop_themes_dir }}/{{ verify_btop_selected_theme }}"
+    path: "{{ verify_btop_themes_dir }}/{{ verify_btop_selected_file }}"
     follow: true
   register: verify_btop_selected_stat
   when: not ansible_check_mode
