@@ -28,7 +28,7 @@ shadow, blur); the manifest check already tolerates the optional role.
 
 ## Acceptance
 
-- [ ] `verify_skins_token_paths` lists `surface.overlay.{bg,border,border-width,radius,padding,shadow,blur}`.
-- [ ] `make gates-pin` exits 0; `make release-preflight TAG=v0.1.109` clean.
-- [ ] Annotated tag `v0.1.109` created, `main` fast-forwarded/pushed.
+- [x] `verify_skins_token_paths` lists `surface.overlay.{bg,border,border-width,radius,padding,shadow,blur}`.
+- [x] `make gates-pin` exits 0; `make release-preflight TAG=v0.1.109` clean.
+- [x] Annotated tag `v0.1.109` created, `main` fast-forwarded/pushed.
 - [ ] The bootstrap re-run passes the skin-template verify.
