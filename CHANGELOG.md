@@ -1,3 +1,11 @@
+## 0.1.118
+
+Update the verify icons fixture to the v2 `@surface` samples.
+
+The synthetic icons cache wrote the pre-v2 bare names while
+`verify_icons_samples` now names the schema_major 2 artifacts (REQ-078),
+leaving the autostart/verify tests red on main. Test-only change.
+
 ## 0.1.117
 
 Add the overlay group to the verify skin-manifest fixture.

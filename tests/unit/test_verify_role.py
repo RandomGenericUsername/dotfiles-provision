@@ -3152,18 +3152,19 @@ class TestVerifyVars:
         data = _vars()
         samples = [str(s) for s in data["verify_icons_samples"]]
         assert samples == [
-            "{{ verify_state_current_dir }}/icons/battery-0.svg",
+            "{{ verify_state_current_dir }}/icons/battery-0@wallpaper.svg",
+            "{{ verify_state_current_dir }}/icons/battery-100@wallpaper.svg",
+            "{{ verify_state_current_dir }}/icons/volume-low@wallpaper.svg",
+            "{{ verify_state_current_dir }}/icons/volume-low@dark-glass.svg",
+            "{{ verify_state_current_dir }}/icons/microphone-mic-on@wallpaper.svg",
             "{{ verify_state_current_dir }}/icons/settings-panel-wifi.svg",
-            "{{ verify_state_current_dir }}/icons/volume-low.svg",
-            "{{ verify_state_current_dir }}/icons/volume-system-low.svg",
-            "{{ verify_state_current_dir }}/icons/microphone-system-mic-on.svg",
-            "{{ verify_state_current_dir }}/icons/system-battery-100.svg",
             "{{ verify_state_current_dir }}/icons/settings-panel-signal-good.svg",
-            "{{ verify_state_current_dir }}/icons/bluetooth-on.svg",
-            "{{ verify_state_current_dir }}/icons/bluetooth-off.svg",
+            "{{ verify_state_current_dir }}/icons/bluetooth-on@wallpaper.svg",
+            "{{ verify_state_current_dir }}/icons/bluetooth-off@wallpaper.svg",
+            "{{ verify_state_current_dir }}/icons/bluetooth-on@dark-glass.svg",
             "{{ verify_state_current_dir }}/icons/settings-panel-bluetooth-signal-full.svg",
-            "{{ verify_state_current_dir }}/icons/media-transport-panel-play.svg",
-            "{{ verify_state_current_dir }}/icons/media-transport-panel-pause.svg",
+            "{{ verify_state_current_dir }}/icons/media-transport-panel-play@wallpaper.svg",
+            "{{ verify_state_current_dir }}/icons/media-transport-panel-pause@wallpaper.svg",
         ]
 
     def test_verify_lists_include_the_phase5_event_modules(self) -> None:
@@ -5977,18 +5978,19 @@ def _build_provisioned_layout(
     # transport group rendered (finish-audio-panel-redesign) — the fixture IS
     # the machine.
     for sample in (
-        "battery-0",
+        "battery-0@wallpaper",
+        "battery-100@wallpaper",
+        "volume-low@wallpaper",
+        "volume-low@dark-glass",
+        "microphone-mic-on@wallpaper",
         "settings-panel-wifi",
-        "volume-low",
-        "volume-system-low",
-        "microphone-system-mic-on",
-        "system-battery-100",
         "settings-panel-signal-good",
-        "bluetooth-on",
-        "bluetooth-off",
+        "bluetooth-on@wallpaper",
+        "bluetooth-off@wallpaper",
+        "bluetooth-on@dark-glass",
         "settings-panel-bluetooth-signal-full",
-        "media-transport-panel-play",
-        "media-transport-panel-pause",
+        "media-transport-panel-play@wallpaper",
+        "media-transport-panel-pause@wallpaper",
     ):
         (state_cache_icons / f"{sample}.svg").write_text(
             '<svg xmlns="http://www.w3.org/2000/svg"></svg>'
