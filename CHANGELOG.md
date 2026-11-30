@@ -1,3 +1,20 @@
+## 0.1.107
+
+Widen the AD-12 icons consumer support window to `schema_major 2`.
+
+`dotfiles-assets v1.2.0` ships the `schema_major 2` icon corpus (typed
+`COLOR_*`/`OPACITY_*` token families, `styles` + `surface_styles`). The
+consumer that reads it (dotfiles-runtime v1.7.1 + ags-platform v1.4.1) already
+speaks schema_major 2, but the engine's support window still accepted only
+`icons: 1` and the first real provision failed at the assets role assertion
+before the first copy. This release widens `assets_schema_support.icons` and
+`verify_assets_schema_support.icons` to `2` - the deliberate MAJOR bump of
+the consumer contract the assertion names. Every other class window is
+unchanged (`templates: 1`, `desktop: 1`, `skins: 2`).
+
+Pin-only release proof: `gates-pin` + `assets-parity` + `release-preflight`;
+the convergence proof is the bootstrap re-run.
+
 ## 0.1.106
 
 Final mirror release: `ags-platform v1.4.1` and `dotfiles-assets v1.2.0` move

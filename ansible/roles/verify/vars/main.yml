@@ -211,7 +211,7 @@ verify_assets_class_dirs:
 #   a hand-edited or half-fetched checkout loud even when `assets/pinned` is
 #   right. configs/content ship no schema file, so they have no entry.
 verify_assets_schema_support:
-  icons: 1
+  icons: 2
   templates: 1
   desktop: 1
   skins: 2
