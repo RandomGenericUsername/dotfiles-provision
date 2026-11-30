@@ -1,3 +1,14 @@
+## 0.1.105
+
+Mirror `ags-platform v1.3.0` (the surface-aware icon chain and its
+`schemaVersion: 2` `icons.json` projection of the `dotfiles-assets v1.0.0`
+corpus). The composition tuple `ags-platform` pin, the `ags_platform_version`
+role pin, `verify_ags_platform_version` and the hardcoded unit-dir/pin/shortcut
+assertions move to `v1.3.0`; contracts `v0.14.0`, assets `v1.0.0` and the seven
+app tags are unchanged. The engine verifies `icons.json` by producer/byte
+equality, not by schema version, so no verify behavior changes. Release
+metadata is `0.1.105`.
+
 ## 0.1.104
 
 Mirror `contracts v0.14.0` (the additive `surface.overlay` role) alongside the
