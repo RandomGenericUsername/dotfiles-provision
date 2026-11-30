@@ -1,3 +1,11 @@
+## 0.1.116
+
+Fix the verify fixture's icons `schema_major` (1 -> 2).
+
+The synthetic provisioned layout still wrote `icons/schema.json` with
+`schema_major: 1` while verify supports 2 since the AD-12 window moved
+(REQ-075), leaving the autostart/verify tests red on main. Test-only change.
+
 ## 0.1.115
 
 Mirror `ags-platform v1.5.0` in the engine pins.

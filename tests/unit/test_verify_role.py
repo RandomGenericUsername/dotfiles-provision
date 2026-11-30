@@ -5772,7 +5772,7 @@ def _build_provisioned_layout(
     # S5 (AD-12): the deployed class contracts verify re-reads. Each carries an
     # in-window schema_major, so the fixture proves the pass path.
     (install / "assets" / assets_tag / "icons" / "schema.json").write_text(
-        '{"schema_major": 1}\n'
+        '{"schema_major": 2}\n'
     )
     (install / "assets" / assets_tag / "skins" / "schema.json").write_text(
         '{"schema_major": 2}\n'
