@@ -20,7 +20,7 @@ layout never created them, leaving the autostart/verify tests red on main
 
 ## Acceptance
 
-- [ ] the fixture installs the unit, the wants link and both executable scripts.
-- [ ] the autostart/verify tests pass.
-- [ ] `make gates-pin` exits 0; `make release-preflight TAG=v0.1.119` clean.
-- [ ] Annotated tag `v0.1.119` created, `main` fast-forwarded/pushed.
+- [x] the fixture installs the unit, the wants link and both executable scripts.
+- [x] the autostart/verify tests pass.
+- [x] `make gates-pin` exits 0; `make release-preflight TAG=v0.1.119` clean.
+- [x] Annotated tag `v0.1.119` created, `main` fast-forwarded/pushed.
