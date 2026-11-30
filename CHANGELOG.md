@@ -1,3 +1,13 @@
+## 0.1.110
+
+Update the verify icon samples to the schema_major 2 artifacts.
+
+The sample list named retired `system-*` rows and bare names for groups that
+now serve several surfaces. The runtime renders `<stem>@<surface>.svg` for
+multi-surface groups (battery, volume, microphone, bluetooth,
+media-transport-panel, brightness, media-*), so the done-criterion failed
+although every artifact existed. The samples now name live artifacts only.
+
 ## 0.1.109
 
 Allow the `surface.overlay` token paths in the skin-template verify.

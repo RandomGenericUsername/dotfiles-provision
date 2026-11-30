@@ -1027,24 +1027,24 @@ verify_palette_files:
 #   XDG resolution).
 verify_icons_dir: "{{ verify_state_current_dir }}/icons"
 verify_icons_samples:
-  - "{{ verify_state_current_dir }}/icons/battery-0.svg"
+  # schema_major 2 corpus (assets v1.2.0): multi-surface groups derive
+  # `<stem>@<surface>.svg`; the retired `system-*` rows are gone. Single-surface
+  # groups keep bare names. Every sample below is produced by the live render.
+  - "{{ verify_state_current_dir }}/icons/battery-0@wallpaper.svg"
+  - "{{ verify_state_current_dir }}/icons/battery-100@wallpaper.svg"
+  - "{{ verify_state_current_dir }}/icons/volume-low@wallpaper.svg"
+  - "{{ verify_state_current_dir }}/icons/volume-low@dark-glass.svg"
+  - "{{ verify_state_current_dir }}/icons/microphone-mic-on@wallpaper.svg"
   - "{{ verify_state_current_dir }}/icons/settings-panel-wifi.svg"
-  - "{{ verify_state_current_dir }}/icons/volume-low.svg"
-  - "{{ verify_state_current_dir }}/icons/volume-system-low.svg"
-  - "{{ verify_state_current_dir }}/icons/microphone-system-mic-on.svg"
-  - "{{ verify_state_current_dir }}/icons/system-battery-100.svg"
   - "{{ verify_state_current_dir }}/icons/settings-panel-signal-good.svg"
-  # Bluetooth bar indicator + circle-badge row glyphs (add-bluetooth-bar-popup):
-  # prove the new `bluetooth` group actually rendered, and that the bar glyph
-  # resolved through bar_mappings rather than being missing from the output.
-  - "{{ verify_state_current_dir }}/icons/bluetooth-on.svg"
-  - "{{ verify_state_current_dir }}/icons/bluetooth-off.svg"
+  # Bluetooth bar rune + panel badge (one category, two styles/surfaces):
+  - "{{ verify_state_current_dir }}/icons/bluetooth-on@wallpaper.svg"
+  - "{{ verify_state_current_dir }}/icons/bluetooth-off@wallpaper.svg"
+  - "{{ verify_state_current_dir }}/icons/bluetooth-on@dark-glass.svg"
   - "{{ verify_state_current_dir }}/icons/settings-panel-bluetooth-signal-full.svg"
-  # The panel's own transport group (finish-audio-panel-redesign): prove the
-  # `media-transport-panel` group actually rendered, so a fresh install cannot
-  # ship the round play/pause button with no art.
-  - "{{ verify_state_current_dir }}/icons/media-transport-panel-play.svg"
-  - "{{ verify_state_current_dir }}/icons/media-transport-panel-pause.svg"
+  # The panel's own transport group (now served on both surfaces):
+  - "{{ verify_state_current_dir }}/icons/media-transport-panel-play@wallpaper.svg"
+  - "{{ verify_state_current_dir }}/icons/media-transport-panel-pause@wallpaper.svg"
 
 # verify_compositor_config_dirs: the compositor config dirs under the XDG
 #   config home (criterion 7). config-in-spine (2026-08-16): these are now
