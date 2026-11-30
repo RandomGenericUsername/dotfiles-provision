@@ -1,3 +1,15 @@
+## 0.1.115
+
+Mirror `ags-platform v1.5.0` in the engine pins.
+
+An additive release: v1.5.0 ships the shared desktop kit (a descriptor type plus
+presentational bar/panel components) under `kit/desktop/` in inert mode. No
+contract break — the unit entry point, ports, adapters and `icons.json` are
+unchanged, and all nine representative `verify_ags_platform_unit_files` entries
+still exist at the tag. The platform pin moves `v1.4.1 -> v1.5.0` in the
+`ags_platform` role, the verify mirror, the fixture tuple and the unit pin
+assertions.
+
 ## 0.1.114
 
 Update the token-path count test for the overlay paths.
