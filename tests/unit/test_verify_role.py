@@ -2281,11 +2281,11 @@ class TestVerifyVars:
             assert f"{{{{ verify_assets_tag_dir }}}}/{name}" in dirs
 
     def test_skins_pin_is_v0180_with_the_v0110_contract_and_templates(self) -> None:
-        """REQ-043: assets v1.0.0 ships five manifests and twelve templates
+        """REQ-043: assets v1.2.0 ships five manifests and twelve templates
         (ten CSS targets plus kitty/rofi artifacts); the accepted contract tag
         is tracked separately at v0.14.0."""
         data = _vars()
-        assert str(data["verify_assets_pinned_tag"]) == "v1.0.0"
+        assert str(data["verify_assets_pinned_tag"]) == "v1.2.0"
         assert str(data["verify_skins_expected_contract_tag"]) == "v0.14.0"
         assert [str(item) for item in data["verify_skins_manifest_names"]] == [
             "glass",
@@ -3540,7 +3540,7 @@ class TestVerifyAgsPinMirror:
         verify_vars = _vars()
         platform_vars = _sibling_vars("ags_platform")
         assert verify_vars["verify_ags_platform_version"] == platform_vars["ags_platform_version"]
-        assert platform_vars["ags_platform_version"] == "v1.3.0"
+        assert platform_vars["ags_platform_version"] == "v1.4.1"
 
 
 class TestVerifyRuntimePinMirror:
@@ -6010,7 +6010,7 @@ def _build_provisioned_layout(
     # installed by the ags_platform role as ONE versioned unit, NOT mirrored
     # per file under config/ags. The fixture mirrors verify_ags_platform_unit_dir
     # / _pin_file / _shortcut so the criterion asserts have something to pass on.
-    unit = install / "ags-platform" / "v1.3.0"
+    unit = install / "ags-platform" / "v1.4.1"
     (unit / "ports").mkdir(parents=True, exist_ok=True)
     (unit / "adapters").mkdir(parents=True, exist_ok=True)
     (unit / "package.json").write_text("{}")
@@ -6022,7 +6022,7 @@ def _build_provisioned_layout(
     (unit / "adapters" / "event-bus.ts").write_text("")
     (unit / "adapters" / "icon-registry.ts").write_text("")
     (unit / "adapters" / "astal.ts").write_text("")
-    (install / "ags-platform" / "pinned").write_text("v1.3.0\n")
+    (install / "ags-platform" / "pinned").write_text("v1.4.1\n")
     # The final all-standalone AGS topology (AD-31/AD-37): every app is its
     # own immutable tag under <install>/apps/<installDir>/<tag>, resolving the
     # ONE shared apps/node_modules/ags-platform shortcut. ags_apps_units owns

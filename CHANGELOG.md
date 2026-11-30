@@ -1,3 +1,25 @@
+## 0.1.106
+
+Final mirror release: `ags-platform v1.4.1` and `dotfiles-assets v1.2.0` move
+together for the composition's final pin sweep.
+
+`ags-platform v1.4.1` ships per-surface icon style resolution (`styles` +
+`surface_styles`) and a bundled `icons.json` refreshed to the
+`dotfiles-assets v1.2.0` corpus. The composition tuple `ags-platform` pin, the
+`ags_platform_version` role pin, `verify_ags_platform_version` and the
+hardcoded unit-dir/pin/shortcut assertions move to `v1.4.1`.
+
+`dotfiles-assets v1.2.0` carries the `schema_major 2` corpus through the
+`v1.1.0` `styles`/`surface_styles` axes, the `v1.1.1` any-served-surface rule
+relaxation and the `v1.2.0` serves fixes (every surface brightness/media group
+paints on is declared). `assets_pinned_tag`, its verify mirror, every role that
+mirrors the assets tag (`btop_config`, `compositor_configs`, `config_copies`,
+`display_manager`, `kitty_config`, `wlogout_config`, `zsh_config`), the
+composition fixture tuple and its `assets/v1.2.0/` source paths move to
+`v1.2.0`. The corpus `schema_major` stays 2 (icons and skins), the skins plane
+still vendors contracts `v0.14.0`, and the templates class is unchanged, so no
+verify behavior changes. Release metadata is `0.1.106`.
+
 ## 0.1.105
 
 Mirror `ags-platform v1.3.0` (the surface-aware icon chain and its
