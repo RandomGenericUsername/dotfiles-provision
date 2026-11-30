@@ -1,3 +1,15 @@
+## 0.1.113
+
+Mirror `dotfiles-assets v1.2.1` in the engine pins.
+
+A PATCH re-release of the same `schema_major 2` corpus: v1.2.1 restores the
+`v0.22.3`-`v0.22.6` skins rules lost at `v0.23.0`. No schema, path or token
+change; the skins plane still vendors contracts `v0.14.0` and the template
+class, five skins manifests, ten CSS targets and two artifact templates are
+unchanged. The assets tag moves `v1.2.0 -> v1.2.1` in the assets role, the
+verify mirror, the seven consuming roles, the fixture manifest/tuple and the
+unit pin assertions.
+
 ## 0.1.112
 
 Normalise the btop `color_theme` filename in verify.

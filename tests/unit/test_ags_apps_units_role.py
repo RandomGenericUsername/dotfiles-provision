@@ -1008,7 +1008,7 @@ def _write_composition(
         yaml.safe_dump(document, sort_keys=False), encoding="utf-8"
     )
     (provisioning / "program-tuple.yaml").write_text(
-        "schemaVersion: 1\nags-platform: v1.4.1\ncontracts: v0.14.0\ndotfiles-assets: v1.2.0\n",
+        "schemaVersion: 1\nags-platform: v1.4.1\ncontracts: v0.14.0\ndotfiles-assets: v1.2.1\n",
         encoding="utf-8",
     )
     return provisioning

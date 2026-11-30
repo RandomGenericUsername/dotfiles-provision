@@ -2281,11 +2281,11 @@ class TestVerifyVars:
             assert f"{{{{ verify_assets_tag_dir }}}}/{name}" in dirs
 
     def test_skins_pin_is_v0180_with_the_v0110_contract_and_templates(self) -> None:
-        """REQ-043: assets v1.2.0 ships five manifests and twelve templates
+        """REQ-043: assets v1.2.1 ships five manifests and twelve templates
         (ten CSS targets plus kitty/rofi artifacts); the accepted contract tag
         is tracked separately at v0.14.0."""
         data = _vars()
-        assert str(data["verify_assets_pinned_tag"]) == "v1.2.0"
+        assert str(data["verify_assets_pinned_tag"]) == "v1.2.1"
         assert str(data["verify_skins_expected_contract_tag"]) == "v0.14.0"
         assert [str(item) for item in data["verify_skins_manifest_names"]] == [
             "glass",
