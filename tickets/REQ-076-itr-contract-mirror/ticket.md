@@ -25,7 +25,7 @@ with a comment that it is the tool's pinned contract, not the tag. `weg`
 
 ## Acceptance
 
-- [ ] `verify_itr_contract_version` is the literal `0.2.0`.
-- [ ] `make gates-pin` exits 0; `make release-preflight TAG=v0.1.108` clean.
-- [ ] Annotated tag `v0.1.108` created, `main` fast-forwarded/pushed.
+- [x] `verify_itr_contract_version` is the literal `0.2.0`.
+- [x] `make gates-pin` exits 0; `make release-preflight TAG=v0.1.108` clean.
+- [x] Annotated tag `v0.1.108` created, `main` fast-forwarded/pushed.
 - [ ] The bootstrap re-run passes the verify gate.

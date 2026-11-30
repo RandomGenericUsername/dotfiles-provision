@@ -1,3 +1,15 @@
+## 0.1.108
+
+Mirror itr's contract version literally instead of deriving it from the tag.
+
+`verify_itr_contract_version` was derived as the itr tag without its `v`
+(`v0.5.0 -> 0.5.0`). That only matched while itr's own pinned
+`cli-invocation-contract` equalled its tag (itr v0.2.0). itr v0.5.0 still
+pins cli-invocation-contract v0.2.0, so the first real provision failed the
+verify gate (`itr --version` reports `0.5.0 contract 0.2.0`). The mirror is
+now the literal `0.2.0` with a comment that it is the tool's pinned
+contract, not the tag. `weg` and `tpr` are unaffected.
+
 ## 0.1.107
 
 Widen the AD-12 icons consumer support window to `schema_major 2`.
