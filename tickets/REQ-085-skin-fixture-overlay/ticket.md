@@ -21,8 +21,8 @@ autostart/verify tests (red on main; the pin-only lane never ran them).
 
 ## Acceptance
 
-- [ ] the fixture manifests define `[groups.surface.overlay]` with the seven
+- [x] the fixture manifests define `[groups.surface.overlay]` with the seven
       overlay properties.
-- [ ] the autostart/verify tests pass.
-- [ ] `make gates-pin` exits 0; `make release-preflight TAG=v0.1.117` clean.
-- [ ] Annotated tag `v0.1.117` created, `main` fast-forwarded/pushed.
+- [x] the autostart/verify tests pass.
+- [x] `make gates-pin` exits 0; `make release-preflight TAG=v0.1.117` clean.
+- [x] Annotated tag `v0.1.117` created, `main` fast-forwarded/pushed.
