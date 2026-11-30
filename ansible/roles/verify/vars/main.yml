@@ -311,6 +311,13 @@ verify_skins_token_paths:
   - surface.pill.padding
   - surface.pill.font-size
   - surface.pill.letter-spacing
+  - surface.overlay.bg
+  - surface.overlay.border
+  - surface.overlay.border-width
+  - surface.overlay.radius
+  - surface.overlay.padding
+  - surface.overlay.shadow
+  - surface.overlay.blur
   - state.hover.fill
   - state.hover.ink
   - state.hover.ring

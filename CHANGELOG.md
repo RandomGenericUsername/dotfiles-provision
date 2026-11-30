@@ -1,3 +1,14 @@
+## 0.1.109
+
+Allow the `surface.overlay` token paths in the skin-template verify.
+
+contracts v0.14.0 adds the optional `surface.overlay` role and the skins
+corpus v1.2.0 ships `ags-wallpaper-selector.gtk.css.j2` using
+`{{SKIN_SURFACE_OVERLAY_*}}`. The verify allowlist
+(`verify_skins_token_paths`) now lists the seven overlay paths; the manifest
+check already tolerates the optional role. The first real provision failed at
+the template-placeholder assertion before this.
+
 ## 0.1.108
 
 Mirror itr's contract version literally instead of deriving it from the tag.
