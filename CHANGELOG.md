@@ -1,3 +1,13 @@
+## 0.1.111
+
+Wait for the runtime btop theme repoint before asserting it.
+
+The runtime repoints the btop theme symlinks asynchronously after a generation
+commit; the old generation's prune left the spine pointer momentarily broken
+and verify raced it. Verify now waits up to 60 s for the selected theme path
+to resolve before the stat/assert. No pointer ownership moves: the runtime
+still owns the repoint; provisioning just waits for it.
+
 ## 0.1.110
 
 Update the verify icon samples to the schema_major 2 artifacts.
