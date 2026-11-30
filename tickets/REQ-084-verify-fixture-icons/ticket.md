@@ -22,6 +22,6 @@ supported window.
 
 ## Acceptance
 
-- [ ] the fixture writes icons `schema_major 2`; the autostart/verify tests pass.
-- [ ] `make gates-pin` exits 0; `make release-preflight TAG=v0.1.116` clean.
-- [ ] Annotated tag `v0.1.116` created, `main` fast-forwarded/pushed.
+- [x] the fixture writes icons `schema_major 2`; the autostart/verify tests pass.
+- [x] `make gates-pin` exits 0; `make release-preflight TAG=v0.1.116` clean.
+- [x] Annotated tag `v0.1.116` created, `main` fast-forwarded/pushed.
