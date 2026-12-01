@@ -1,4 +1,4 @@
-# The clipboard icon-usage declaration (spine AD-16/AD-21; platform v1.8.1).
+# The clipboard icon-usage declaration (spine AD-16/AD-21; platform v1.8.2).
 #
 # One declaration per consumer, read by the platform with
 # `readIconConsumerDeclaration` and linted against the corpus at provision time.

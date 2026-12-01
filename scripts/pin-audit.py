@@ -185,7 +185,7 @@ def audit(root: Path = ROOT) -> tuple[list[str], dict[str, str | int]]:
 
     # The all-standalone fixture is the canonical final app inventory.
     expected_app_tags = {
-        "bar": "v0.7.0",
+        "bar": "v0.7.1",
         "notifications": "v0.5.3",
         "capture": "v0.7.4",
         "clipboard": "v0.7.5",

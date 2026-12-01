@@ -1,3 +1,12 @@
+## 0.1.123
+
+Refresh the platform mirror to `v1.8.2` and the bar fixture to `v0.7.1`.
+
+Pin/fixture only — no role behaviour changes. `ags-platform v1.8.2` re-vendors
+`icons.json` as the `dotfiles-assets v1.4.1` projection (the canonical
+template-path migration changed every row's `template` field), so the
+projection gate compares equal again. `ags-bar v0.7.1` carries the same bytes.
+
 ## 0.1.122
 
 Compose icon-consumer declarations and gate the corpus projections.

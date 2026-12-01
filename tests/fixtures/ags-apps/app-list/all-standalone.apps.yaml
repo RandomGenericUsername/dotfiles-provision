@@ -9,7 +9,7 @@
 # exist.
 #
 # `repo` is a placeholder overridden by the execution harness; `tag` pins the
-# icons-consumers generation (bar v0.7.0, notifications v0.5.3, capture v0.7.4,
+# icons-consumers generation (bar v0.7.1, notifications v0.5.3, capture v0.7.4,
 # clipboard v0.7.5, wallpaper-selector v0.6.30, icme v0.16.0 and
 # btop-theme-studio v0.5.2). The bar
 # keeps the ONE stable palette pointer
@@ -23,7 +23,7 @@ apps:
     installDir: bar
     owner: standalone
     repo: PLACEHOLDER
-    tag: v0.7.0
+    tag: v0.7.1
     instance: ags
     configDir: ags
     configLink: ags
