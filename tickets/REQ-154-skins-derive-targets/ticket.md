@@ -2,7 +2,7 @@
 id: REQ-154
 title: "Derive the skin CSS target set instead of listing it in verify"
 kind: requirement
-status: in-progress
+status: done
 lane: 2 — bounded correction
 links:
   openspec: none
@@ -41,10 +41,32 @@ this program.
 
 ## Acceptance
 
-- [ ] `grep -rn "ags-btop-studio.gtk.css.j2\|wlogout.gtk.css.j2" ansible/roles/verify` is empty.
-- [ ] `make gates-pin` green (`targets=derived`).
-- [ ] `pytest tests/unit/test_verify_role.py::TestVerifySkinPlane` green.
-- [ ] `make release-preflight` green on the release commit (dirty/branch checks
-      aside before the merge).
-- [ ] Annotated PATCH tag, `main` and tag pushed; composition pins reported, not
-      edited.
+- [x] `grep -rn "ags-btop-studio.gtk.css.j2\|wlogout.gtk.css.j2" ansible/roles/verify` is empty.
+- [x] `make gates-pin` green (`targets=derived`, EXIT=0).
+- [x] `pytest tests/unit/test_verify_role.py::TestVerifySkinPlane` green (20 passed).
+- [x] `make release-preflight` PASS (12 checks) on the release commit.
+- [x] Annotated PATCH tag `v0.1.121` (`35019dc`), `main` and tag pushed;
+      composition pins reported, not edited (assets `v1.3.0`, installer.pin
+      `v0.1.121`).
+
+## Release evidence
+
+```text
+make gates-pin -> EXIT=0
+  pin-audit: PASS (assets=v1.3.0, contracts=v0.14.0, platform=v1.6.0, apps=7,
+                    skins=5, targets=derived, artifacts=2)
+  ruff: All checks passed!
+  ci-gates-parity: PASS
+make release-preflight TAG=v0.1.121 BRANCH=ticket/REQ-154-skins-derive -> EXIT=0
+  release-preflight: PASS (12 checks); no tag was created
+pytest TestVerifyVars + test_pin_audit -> 58 passed
+pytest TestVerifySkinPlane -> 20 passed
+  (derived eighth app `ags-newness.gtk.css.j2`; missing template fails;
+   extra `ags-retired.gtk.css.j2` fails; schema without frozen.non_app_targets fails)
+git tag -n1 v0.1.121 -> v0.1.121  dotfiles-provision v0.1.121: derive the skin CSS target set
+```
+
+Pre-existing failures (identical on `main` before this change, unrelated):
+`TestVerifyAssetsSchemaWindow` (2) and `TestAssetsSchemaContract` (5) — the
+synthetic assets fixture declares `icons/schema_major 1` while the consumer
+supports 2.
