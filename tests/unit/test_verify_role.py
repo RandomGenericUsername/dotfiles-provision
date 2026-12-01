@@ -1979,6 +1979,14 @@ class TestVerifyTasks:
             "verify_secret_service_dbus_file",
             "<install>",
             "install_dir",
+            "manifests_dir",
+            "role_path",
+            "verify_ags_platform_unit_dir",
+            "verify_icon_consumers_dir",
+            "verify_icon_consumers_apps_file",
+            "verify_icon_consumers_list_file",
+            "verify_icon_corpus_file",
+            "verify_icon_rules_script",
             "ansible_facts.env",
         )
         for task in _load_tasks():
@@ -2381,10 +2389,10 @@ class TestVerifyVars:
         } | {f"{name}.gtk.css.j2" for name in _SKIN_NON_APP_TARGETS}
 
     def test_skins_pin_is_v121_with_the_v0140_contract_and_manifests(self) -> None:
-        """REQ-043: assets v1.3.0 ships five manifests and two class artifacts;
+        """REQ-043: assets v1.4.1 ships five manifests and two class artifacts;
         the accepted contract tag is tracked separately at v0.14.0."""
         data = _vars()
-        assert str(data["verify_assets_pinned_tag"]) == "v1.3.0"
+        assert str(data["verify_assets_pinned_tag"]) == "v1.4.1"
         assert str(data["verify_skins_expected_contract_tag"]) == "v0.14.0"
         assert [str(item) for item in data["verify_skins_manifest_names"]] == [
             "glass",
@@ -3448,6 +3456,14 @@ class TestVerifyVars:
             # for org.freedesktop.secrets (REQ-046).
             "verify_secret_service_dbus_file",
             "install_dir",
+            "manifests_dir",
+            "role_path",
+            "verify_ags_platform_unit_dir",
+            "verify_icon_consumers_dir",
+            "verify_icon_consumers_apps_file",
+            "verify_icon_consumers_list_file",
+            "verify_icon_corpus_file",
+            "verify_icon_rules_script",
             "ansible_facts.env",
         )
         hit = _hardcoded_absolute_path(str(_vars()), seam_vars)
@@ -3637,7 +3653,7 @@ class TestVerifyAgsPinMirror:
         verify_vars = _vars()
         platform_vars = _sibling_vars("ags_platform")
         assert verify_vars["verify_ags_platform_version"] == platform_vars["ags_platform_version"]
-        assert platform_vars["ags_platform_version"] == "v1.6.0"
+        assert platform_vars["ags_platform_version"] == "v1.8.1"
 
 
 class TestVerifyRuntimePinMirror:
@@ -3783,7 +3799,7 @@ class TestVerifyAssetsSchemaWindow:
         """Positive control: an in-window deployed corpus passes read-only."""
         spine = tmp_path / "spine"
         pin = str(_vars()["verify_assets_pinned_tag"])
-        _write_deployed_assets(spine, pin, {"icons": 1, "templates": 1, "desktop": 1, "skins": 2})
+        _write_deployed_assets(spine, pin, {"icons": 2, "templates": 1, "desktop": 1, "skins": 2})
         result = _run_verify_assets_tasks(
             tmp_path, _selected_verify_assets_tasks(), _verify_assets_extra_vars(spine)
         )
@@ -3796,7 +3812,7 @@ class TestVerifyAssetsSchemaWindow:
         """S5 negative: `pinned` recording another tag must fail verify."""
         spine = tmp_path / "spine"
         pin = str(_vars()["verify_assets_pinned_tag"])
-        _write_deployed_assets(spine, "v0.4.0", {"icons": 1, "templates": 1, "desktop": 1, "skins": 2})
+        _write_deployed_assets(spine, "v0.4.0", {"icons": 2, "templates": 1, "desktop": 1, "skins": 2})
         result = _run_verify_assets_tasks(
             tmp_path, _selected_verify_assets_tasks(), _verify_assets_extra_vars(spine)
         )
@@ -3810,15 +3826,15 @@ class TestVerifyAssetsSchemaWindow:
         """S5 negative: a deployed contract ahead of the window must fail."""
         spine = tmp_path / "spine"
         pin = str(_vars()["verify_assets_pinned_tag"])
-        _write_deployed_assets(spine, pin, {"icons": 2, "templates": 1, "desktop": 1, "skins": 2})
+        _write_deployed_assets(spine, pin, {"icons": 3, "templates": 1, "desktop": 1, "skins": 2})
         result = _run_verify_assets_tasks(
             tmp_path, _selected_verify_assets_tasks(), _verify_assets_extra_vars(spine)
         )
         output = result.stdout + result.stderr
         assert result.returncode != 0
         assert "icons/schema.json" in output, output
-        assert "declares schema_major 2" in output
-        assert "supports icons schema_major 1" in output
+        assert "declares schema_major 3" in output
+        assert "supports icons schema_major 2" in output
 
     def test_verify_assets_schema_check_is_check_mode_safe(self, tmp_path: Path) -> None:
         """A dry run against an absent spine stays dry and green."""
@@ -4023,7 +4039,7 @@ class TestVerifySkinPlane:
         output = result.stdout + result.stderr
         assert result.returncode != 0, "a schema without non_app_targets must fail"
         assert "frozen.non_app_targets" in output, output
-        assert "v1.3.0" in output, output
+        assert "v1.4.1" in output, output
 
     def test_skin_plane_rejects_an_extra_target_template(self, tmp_path: Path) -> None:
         """An extra template is not in the derived set, so it must fail."""
@@ -6205,7 +6221,7 @@ def _build_provisioned_layout(
     # installed by the ags_platform role as ONE versioned unit, NOT mirrored
     # per file under config/ags. The fixture mirrors verify_ags_platform_unit_dir
     # / _pin_file / _shortcut so the criterion asserts have something to pass on.
-    unit = install / "ags-platform" / "v1.6.0"
+    unit = install / "ags-platform" / "v1.8.1"
     (unit / "ports").mkdir(parents=True, exist_ok=True)
     (unit / "adapters").mkdir(parents=True, exist_ok=True)
     (unit / "package.json").write_text("{}")
@@ -6217,7 +6233,7 @@ def _build_provisioned_layout(
     (unit / "adapters" / "event-bus.ts").write_text("")
     (unit / "adapters" / "icon-registry.ts").write_text("")
     (unit / "adapters" / "astal.ts").write_text("")
-    (install / "ags-platform" / "pinned").write_text("v1.6.0\n")
+    (install / "ags-platform" / "pinned").write_text("v1.8.1\n")
     # The final all-standalone AGS topology (AD-31/AD-37): every app is its
     # own immutable tag under <install>/apps/<installDir>/<tag>, resolving the
     # ONE shared apps/node_modules/ags-platform shortcut. ags_apps_units owns

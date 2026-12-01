@@ -53,6 +53,8 @@ roles:
     - tests/unit/test_gloview_units.py
   gui_tools:
     - tests/unit/test_gui_tools_role.py
+  icon_consumers:
+    - tests/unit/test_icon_consumers_role.py
   kitty_config:
     - tests/unit/test_kitty_config_role.py
     - tests/unit/test_compositor_skeleton_configs.py
@@ -133,6 +135,7 @@ groups:
       - tests/unit/test_config_copies_role.py
       - tests/unit/test_display_manager_role.py
       - tests/unit/test_filesystem_role.py
+      - tests/unit/test_icon_consumers_role.py
       - tests/unit/test_kitty_config_role.py
       - tests/unit/test_packages_role.py
       - tests/unit/test_pin_audit.py
@@ -142,6 +145,9 @@ groups:
       - tests/unit/test_v3_locality.py
       - tests/unit/test_wlogout_config_role.py
       - tests/unit/test_zsh_config_role.py
+  fixtures-icon-consumers:
+    tests:
+      - tests/unit/test_icon_consumers_role.py
   fixtures-ags-apps:
     tests:
       - tests/unit/test_ags_apps_units_role.py
@@ -301,6 +307,8 @@ rules:
   # Test inputs. Fixtures are shared by many role/seam tests.
   - prefix: "tests/fixtures/composition/"
     groups: [fixtures-composition, pin]
+  - prefix: "tests/fixtures/icon-consumers/"
+    groups: [fixtures-icon-consumers]
   - prefix: "tests/fixtures/ags-apps/"
     groups: [fixtures-ags-apps, pin]
   - prefix: "tests/fixtures/contracts/"

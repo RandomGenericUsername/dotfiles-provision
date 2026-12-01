@@ -1,0 +1,15 @@
+# icon-consumers playbook (REQ-152/REQ-155) — compose the tool-side icon
+# consumer declarations after the app tags are installed.
+#
+# The role reads the deployed corpus (<install>/icon-mappings/icons.yaml), the
+# installed app tags that ship icon-consumers.yaml, and the composition's
+# manifests_dir/icon-consumers.yaml list. It writes one file per consumer under
+# <install>/icon-consumers/ and validates every group/surface reference.
+#
+# User-scoped: NO become (everything lands under the user's install_dir).
+# Distro-agnostic: pure local file composition.
+- name: Compose the icon-consumer declarations from the installed tags and the composition list
+  hosts: localhost
+  gather_facts: false
+  roles:
+    - icon_consumers

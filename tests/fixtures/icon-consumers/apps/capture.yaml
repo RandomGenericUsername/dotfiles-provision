@@ -1,0 +1,31 @@
+# The capture-tool icon-usage declaration (spine AD-16/AD-21; platform v1.8.1).
+#
+# One declaration per consumer, read by the platform with
+# `readIconConsumerDeclaration` and linted against the corpus at provision time.
+# Group-level by design: the contract has no variant list, so a variant the group
+# does not carry is a source-level fallback, not a declaration fact.
+#
+# `capture-tool` serves exactly one surface (`dark-glass` in the corpus
+# `icons.json`), so the app's surfaces are that one value. The group is SHARED:
+# the AGS UI (`ui/shared/icons.ts`, `ui/shared/recording-cluster.tsx`) draws the
+# rail glyphs and the pause/play/stop cluster glyphs, and the preserved Python
+# notifier (`bin/capture-tool`) draws three tinted variants of the same group
+# (`camera-accent`, `video-accent`, `warning-caution`) through the runtime-
+# emitted manifest. Both consumers paint `dark-glass`, so one category covers
+# the group.
+#
+# `window` is the truthful slot (the glyphs ride the app's glass window) and its
+# default icon surface is already `dark-glass`, so `surface` is omitted: the
+# resolved `category.surface ?? ICON_SURFACE_FOR_CONTEXT[context]` is
+# `dark-glass`, the same value as `surfaces`.
+version: 1
+id: capture
+surfaces:
+  - dark-glass
+groups:
+  - capture-tool
+categories:
+  - label: Capture tool
+    context: window
+    groups:
+      - capture-tool

@@ -88,6 +88,7 @@ class TestExternalManifestsDir:
         # not `kind:` manifests; the seam check must skip them deliberately.
         assert "apps.yaml" not in payload["manifests"]
         assert "program-tuple.yaml" not in payload["manifests"]
+        assert "icon-consumers.yaml" not in payload["manifests"]
 
     def test_external_dir_wins_over_the_cwd_default(
         self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path

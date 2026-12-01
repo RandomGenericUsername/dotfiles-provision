@@ -10,7 +10,9 @@ role's input in tests.
 Provenance: copied from `dotfiles-v3@854bac08` when the engine was extracted
 (slice S6a):
 
-- `dotfiles/provisioning/*.yaml` — the five manifests, byte-for-byte.
+- `dotfiles/provisioning/*.yaml` — the composition manifests the engine reads
+  (assets, apps, program tuple, cli tools, config copies, filesystem, packages,
+  scripts and the icon-consumer list), fixture copies.
 - `dotfiles/provisioning/scripts/gloview-activate` and `gloview-rebuild` —
   byte-for-byte (refreshed for REQ-047 ABI resilience).
 

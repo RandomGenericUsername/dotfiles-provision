@@ -192,7 +192,7 @@ verify_install_spine_dirs:
 #   class contracts against `verify_assets_schema_support`.
 verify_assets_dir: "{{ install_dir | trim }}/assets"
 verify_assets_pinned_file: "{{ verify_assets_dir }}/pinned"
-verify_assets_pinned_tag: v1.3.0
+verify_assets_pinned_tag: v1.4.1
 verify_assets_tag_dir: "{{ verify_assets_dir }}/{{ verify_assets_pinned_tag }}"
 verify_assets_class_dirs:
   - "{{ verify_assets_tag_dir }}/icons"
@@ -561,7 +561,7 @@ verify_skins_contract_paths: >-
      verify_skins_contracts_dir ~ '/') | list }}
 #: The engine's accepted skins contract tag mirrors the composition tuple
 #: `contracts` pin (v0.14.0, the additive `surface.overlay` release). The
-#: pinned `dotfiles-assets v1.3.0` corpus vendors the same tag. The PIN, the
+#: pinned `dotfiles-assets v1.4.1` corpus vendors the same tag. The PIN, the
 #: four canonical vendored schemas (appearance manifest/json/artifact +
 #: generation) and the local schema envelope must all name the same tag.
 verify_skins_expected_contract_tag: v0.14.0
@@ -1037,7 +1037,7 @@ verify_palette_files:
 #   XDG resolution).
 verify_icons_dir: "{{ verify_state_current_dir }}/icons"
 verify_icons_samples:
-  # schema_major 2 corpus (assets v1.3.0): multi-surface groups derive
+  # schema_major 2 corpus (assets v1.4.1): multi-surface groups derive
   # `<stem>@<surface>.svg`; the retired `system-*` rows are gone. Single-surface
   # groups keep bare names. Every sample below is produced by the live render.
   - "{{ verify_state_current_dir }}/icons/battery-0@wallpaper.svg"
@@ -1055,6 +1055,23 @@ verify_icons_samples:
   # The panel's own transport group (now served on both surfaces):
   - "{{ verify_state_current_dir }}/icons/media-transport-panel-play@wallpaper.svg"
   - "{{ verify_state_current_dir }}/icons/media-transport-panel-pause@wallpaper.svg"
+
+# verify_icon_consumers_dir / _apps_file / _list_file / _corpus_file: the
+#   composed tool-side declaration directory and its inputs. The expected
+#   consumer id set is DERIVED from the installed app tags (`apps.yaml`) plus
+#   the composition list — never a hand list. `verify` re-validates every
+#   composed file against the deployed corpus, so a stale/dangling declaration
+#   fails here as well as in the composing role.
+verify_icon_consumers_dir: "{{ install_dir | trim }}/icon-consumers"
+verify_icon_consumers_apps_file: "{{ manifests_dir | trim }}/apps.yaml"
+verify_icon_consumers_list_file: "{{ manifests_dir | trim }}/icon-consumers.yaml"
+verify_icon_corpus_file: "{{ install_dir | trim }}/icon-mappings/icons.yaml"
+
+# verify_icon_rules_script: the ONE shared rule implementation (compose +
+#   validate + projection + wlogout render). It lives in the icon_consumers
+#   role; verify calls its read-only subcommands. The path is engine-relative
+#   (role_path), never a composition path from playbook_dir (AD-17).
+verify_icon_rules_script: "{{ role_path }}/../icon_consumers/files/icon_rules.py"
 
 # verify_compositor_config_dirs: the compositor config dirs under the XDG
 #   config home (criterion 7). config-in-spine (2026-08-16): these are now
@@ -1092,7 +1109,7 @@ verify_compositor_skeleton_files:
 #   shared app-install shortcut (<install>/apps/node_modules/ags-platform) is
 #   created by ags_apps_units. A rollback repoints that shortcut to a sibling
 #   version dir. The pin file records the installed version on the host.
-verify_ags_platform_version: v1.6.0
+verify_ags_platform_version: v1.8.1
 verify_ags_platform_unit_dir: "{{ install_dir | trim }}/ags-platform/{{ verify_ags_platform_version }}"
 verify_ags_platform_pin_file: "{{ install_dir | trim }}/ags-platform/pinned"
 

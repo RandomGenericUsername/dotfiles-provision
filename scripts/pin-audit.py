@@ -185,12 +185,12 @@ def audit(root: Path = ROOT) -> tuple[list[str], dict[str, str | int]]:
 
     # The all-standalone fixture is the canonical final app inventory.
     expected_app_tags = {
-        "bar": "v0.6.37",
-        "notifications": "v0.5.2",
-        "capture": "v0.7.2",
-        "clipboard": "v0.6.2",
-        "wallpaper-selector": "v0.5.2",
-        "icme": "v0.5.2",
+        "bar": "v0.7.0",
+        "notifications": "v0.5.3",
+        "capture": "v0.7.4",
+        "clipboard": "v0.7.5",
+        "wallpaper-selector": "v0.6.30",
+        "icme": "v0.16.0",
         "btop-theme-studio": "v0.5.2",
     }
     fixture_apps = _load(
@@ -204,6 +204,15 @@ def audit(root: Path = ROOT) -> tuple[list[str], dict[str, str | int]]:
         )
     if apps.get("apps") is None:
         errors.append(f"{fixture / 'apps.yaml'}: missing apps list")
+    else:
+        composition_apps = {
+            str(item["app"]): str(item["tag"]) for item in apps["apps"]
+        }
+        if composition_apps != expected_app_tags:
+            errors.append(
+                "composition fixture app tags differ: "
+                f"got {composition_apps!r}, expected {expected_app_tags!r}"
+            )
 
     errors.extend(_skin_plane_errors(root))
 

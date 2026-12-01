@@ -1695,7 +1695,7 @@
       {{ verify_skins_schema_file }} does not declare a non-empty
       frozen.non_app_targets list. The CSS target set is derived from the app
       list plus the skin class's non-app targets, so the deployed corpus must be
-      dotfiles-assets v1.3.0 or newer (the tag that replaced the hand-written
+      dotfiles-assets v1.4.1 or newer (the tag that replaced the hand-written
       frozen.required_targets with frozen.non_app_targets). Re-run the assets
       playbook against the pinned {{ verify_assets_pinned_tag }} corpus.
   when: not ansible_check_mode
@@ -2187,6 +2187,108 @@
       it the app tags' bare-specifier `ags-platform` import cannot resolve and
       no AGS app starts. The ags_platform role installs it; run the ags-platform
       playbook first
+  when: not ansible_check_mode
+
+# ── Icon corpus projection + consumer declarations (BUG-003 class) ───────────
+# The runtime's wire artifact is DERIVED, never hand-maintained: `icons.json`
+# is exactly `{"schemaVersion": 2, **icons.yaml groups}` serialised with
+# `json.dumps(indent=2, sort_keys=True)` plus a trailing newline (see
+# dotfiles-runtime `domain/icon_corpus.py` manifest_document/manifest_bytes).
+# The deployed platform unit and the rendered current/icons layer must both
+# equal that projection of the deployed corpus; a hand-edited or stale
+# manifest fails naming the platform and corpus tags. The same script also
+# re-validates the composed icon-consumer declarations (ids/groups/surfaces)
+# and the wlogout rendered artifacts. Read-only; check-gated.
+
+- name: Re-validate the composed icon-consumer declarations
+  ansible.builtin.command:
+    argv:
+      - "{{ ansible_python_interpreter | default('python3') }}"
+      - "{{ verify_icon_rules_script }}"
+      - check-consumers
+      - --install-dir
+      - "{{ install_dir | trim }}"
+      - --apps-file
+      - "{{ verify_icon_consumers_apps_file }}"
+      - --list-file
+      - "{{ verify_icon_consumers_list_file }}"
+      - --output-dir
+      - "{{ verify_icon_consumers_dir }}"
+      - --corpus-file
+      - "{{ verify_icon_corpus_file }}"
+  register: verify_icon_consumers_gate
+  changed_when: false
+  failed_when: false
+  when: not ansible_check_mode
+
+- name: Assert the composed icon-consumer set is exactly the derived declarations
+  ansible.builtin.assert:
+    that:
+      - verify_icon_consumers_gate.rc | default(1) == 0
+    fail_msg: >-
+      the composed icon-consumer directory {{ verify_icon_consumers_dir }} is
+      missing, has a different consumer-id set than the installed app tags +
+      the composition list, or a declaration names a group/surface the deployed
+      corpus does not serve. {{ verify_icon_consumers_gate.stderr | default('') }}
+  when: not ansible_check_mode
+
+- name: Assert the deployed platform icons.json is the corpus projection
+  ansible.builtin.command:
+    argv:
+      - "{{ ansible_python_interpreter | default('python3') }}"
+      - "{{ verify_icon_rules_script }}"
+      - check-projection
+      - --corpus-file
+      - "{{ verify_icon_corpus_file }}"
+      - --platform-manifest
+      - "{{ verify_ags_platform_unit_dir }}/icons.json"
+      - --platform-tag
+      - "{{ verify_ags_platform_version }}"
+      - --corpus-tag
+      - "{{ verify_assets_pinned_tag }}"
+      - --current-icons-dir
+      - "{{ verify_icons_dir }}"
+  register: verify_icon_projection_gate
+  changed_when: false
+  failed_when: false
+  when: not ansible_check_mode
+
+- name: Assert the platform and live icons manifests match the corpus
+  ansible.builtin.assert:
+    that:
+      - verify_icon_projection_gate.rc | default(1) == 0
+    fail_msg: >-
+      the deployed icons.json is not the projection of
+      {{ verify_icon_corpus_file }} (ags-platform
+      {{ verify_ags_platform_version }}, dotfiles-assets
+      {{ verify_assets_pinned_tag }}). {{ verify_icon_projection_gate.stderr | default('') }}
+  when: not ansible_check_mode
+
+- name: Assert every wlogout group variant output was rendered into current/icons
+  ansible.builtin.command:
+    argv:
+      - "{{ ansible_python_interpreter | default('python3') }}"
+      - "{{ verify_icon_rules_script }}"
+      - check-wlogout
+      - --corpus-file
+      - "{{ verify_icon_corpus_file }}"
+      - --icons-dir
+      - "{{ verify_icons_dir }}"
+      - --corpus-tag
+      - "{{ verify_assets_pinned_tag }}"
+  register: verify_wlogout_rendered_gate
+  changed_when: false
+  failed_when: false
+  when: not ansible_check_mode
+
+- name: Assert the wlogout stylesheet artifacts exist in the rendered icons layer
+  ansible.builtin.assert:
+    that:
+      - verify_wlogout_rendered_gate.rc | default(1) == 0
+    fail_msg: >-
+      the wlogout group's variant outputs are missing from
+      {{ verify_icons_dir }} (dotfiles-assets {{ verify_assets_pinned_tag }}).
+      {{ verify_wlogout_rendered_gate.stderr | default('') }}
   when: not ansible_check_mode
 
 # ── Standalone ownership mirror (the final topology) ─────────────────────────
@@ -2960,7 +3062,7 @@
       sheet last (W-2.6): {{ verify_wlogout_appearance_import.stderr | default('') }}.
       Expected the palette import first and `@import url("appearance.css");`
       last, with wallpaper/icons/layout/transitions kept app-owned. The
-      wlogout_config role renders the pinned assets v1.3.0 style.css.tpl; run
+      wlogout_config role renders the pinned assets v1.4.1 style.css.tpl; run
       the wlogout-config playbook (needs assets + runtime-seed first).
   when: not ansible_check_mode
 

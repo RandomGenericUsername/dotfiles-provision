@@ -1,0 +1,22 @@
+# The notifications icon-usage declaration (spine AD-16/AD-21; platform v1.8.1).
+#
+# One declaration per consumer, read by the platform with
+# `readIconConsumerDeclaration` and linted against the corpus at provision time.
+# Group-level by design: the contract has no variant list, so a variant the group
+# does not carry is a source-level fallback, not a declaration fact.
+#
+# `wallpaper-progress` serves exactly one surface (`dark-glass`, see the corpus
+# `icons.json`), and the app resolves `picture` + `check-circle` on it inside the
+# progress cards. `card` is the truthful slot: the icons are painted in a card,
+# and the card context's default surface is that same `dark-glass`.
+version: 1
+id: notifications
+surfaces:
+  - dark-glass
+groups:
+  - wallpaper-progress
+categories:
+  - label: Progress cards
+    context: card
+    groups:
+      - wallpaper-progress

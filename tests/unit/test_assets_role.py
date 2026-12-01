@@ -994,7 +994,7 @@ class TestAssetsSchemaContract:
         """
         data = _vars()
         support = data.get("assets_schema_support")
-        assert support == {"icons": 1, "templates": 1, "desktop": 1, "skins": 2}, support
+        assert support == {"icons": 2, "templates": 1, "desktop": 1, "skins": 2}, support
         schema_bearing = {
             name
             for name, entry in data["assets_classes"].items()
@@ -1099,7 +1099,7 @@ class TestAssetsSchemaContract:
         """
         checkout = tmp_path / "checkout"
         _write_schema_checkout(
-            checkout, {"icons": 1, "templates": 1, "desktop": 1, "skins": 2}
+            checkout, {"icons": 2, "templates": 1, "desktop": 1, "skins": 2}
         )
         result = _run_role_tasks(
             tmp_path,
@@ -1126,7 +1126,7 @@ class TestAssetsSchemaContract:
         """AD-12 negative: schema_major too high → the fetch assert fails,
         naming the file and the accepted window, before any copy."""
         support = _vars()["assets_schema_support"]
-        majors = {"icons": 1, "templates": 1, "desktop": 1, "skins": 2}
+        majors = {"icons": 2, "templates": 1, "desktop": 1, "skins": 2}
         majors[schema_class] = int(support[schema_class]) + 1
         checkout = tmp_path / "checkout"
         _write_schema_checkout(checkout, majors)

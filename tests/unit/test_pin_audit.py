@@ -179,3 +179,31 @@ def test_extra_skin_artifact_fails(tmp_path: Path) -> None:
     result = _run(root)
     assert result.returncode == 1
     assert "verify_skins_artifact_files" in result.stderr
+
+
+def test_composition_fixture_app_tag_divergence_fails(tmp_path: Path) -> None:
+    """A fixture app-tag bump on one side only is the half state pin-audit exists
+    for: the composition fixture and the all-standalone inventory must agree."""
+    root = _minimal_root(tmp_path)
+    path = root / "tests/fixtures/composition/dotfiles/provisioning/apps.yaml"
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    data["apps"][0]["tag"] = "v0.0.0"
+    path.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
+    result = _run(root)
+    assert result.returncode == 1
+    assert "composition fixture app tags differ" in result.stderr
+    assert "v0.0.0" in result.stderr
+
+
+def test_asset_pin_mirror_divergence_fails(tmp_path: Path) -> None:
+    """A role pin that no longer mirrors the composition's assets tag fails."""
+    root = _minimal_root(tmp_path)
+    path = root / "ansible/roles/verify/vars/main.yml"
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    data["verify_assets_pinned_tag"] = "v0.0.0"
+    path.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
+    result = _run(root)
+    assert result.returncode == 1
+    assert "verify_assets_pinned_tag" in result.stderr
+    assert "v0.0.0" in result.stderr
+

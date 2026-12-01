@@ -1,0 +1,37 @@
+# Non-AGS icon consumers.
+#
+# The seven AGS apps own their declarations inside their own repos
+# (`icon-consumers.yaml` at the app tag root, reviewed with the call sites).
+# Everything that draws corpus art but is NOT an AGS app is declared here,
+# because the composition is what deploys it.
+#
+# The document is the tool-side contract `ags-platform/ports/icon-consumers`
+# defines (version 1). Provisioning composes these entries with each installed
+# app's declaration into `<install>/icon-consumers/<consumer>.yaml`, then
+# validates every declared group against the deployed corpus
+# (`<install>/icon-mappings/icons.yaml`) and fails the provision on a dangling
+# reference. The workbench reads the composed directory; no app reads it.
+#
+# wlogout is the only non-AGS corpus consumer today:
+#   - `dotfiles-assets/templates/wlogout/style.css.tpl` paints six fixed
+#     artifacts from `current/icons` (lock, logout, suspend, hibernate,
+#     shutdown, reboot);
+#   - the whole `wlogout` group is declared here, and the six filenames are
+#     gated against the corpus at provision (the template names them literally,
+#     so a corpus rename must fail loudly instead of blanking the buttons).
+version: 1
+consumers:
+  - version: 1
+    id: wlogout
+    surfaces:
+      - wallpaper
+    groups:
+      - wlogout
+    categories:
+      - label: Logout menu
+        # A full-screen overlay painted on the wallpaper (the group's ink is
+        # `on_backdrop`); the explicit surface overrides the overlay default.
+        context: overlay
+        surface: wallpaper
+        groups:
+          - wlogout

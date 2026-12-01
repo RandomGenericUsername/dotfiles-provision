@@ -1,0 +1,24 @@
+# The clipboard icon-usage declaration (spine AD-16/AD-21; platform v1.8.1).
+#
+# One declaration per consumer, read by the platform with
+# `readIconConsumerDeclaration` and linted against the corpus at provision time.
+# Group-level by design: the contract has no variant list, so a variant the group
+# does not carry is a source-level symbolic fallback, not a declaration fact.
+#
+# `ui` serves exactly one surface — `solid` (the corpus declares
+# `ui.surface: solid`) — and the overlay resolves every glyph on it
+# (`uiIcon` -> `runtimeResolveVariant("ui", "solid", variant)`). `window` is the
+# truthful slot for where those glyphs are painted, and it is NOT the contexts
+# default (`window` defaults to `dark-glass`), so the surface is explicit.
+version: 1
+id: clipboard
+surfaces:
+  - solid
+groups:
+  - ui
+categories:
+  - label: Clipboard window
+    context: window
+    surface: solid
+    groups:
+      - ui

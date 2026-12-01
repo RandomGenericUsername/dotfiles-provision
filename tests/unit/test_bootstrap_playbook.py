@@ -56,6 +56,7 @@ _EXPECTED_ORDER = [
     "gui-tools.yaml",
     "compositor-configs.yaml",
     "ags-apps-units.yaml",
+    "icon-consumers.yaml",
     "config-copies.yaml",
     "settings.yaml",
     "zsh-tools.yaml",
@@ -82,7 +83,7 @@ class TestBootstrapPlaybook:
     _PATH = _PLAYBOOKS_DIR / "bootstrap.yaml"
 
     def test_parses_as_list_of_import_playbook_entries(self) -> None:
-        """The aggregate is a top-level list of exactly twenty-four
+        """The aggregate is a top-level list of exactly twenty-five
         `import_playbook` statements (one per per-role playbook + the
         runtime-seed step + the two BUG-006 config-links phases + the
         gloview-plugin lifecycle + the gui-tools prerequisites + the P5-1-1
@@ -90,8 +91,8 @@ class TestBootstrapPlaybook:
         btop-config renders + the ags-platform unit install (AD-17/AD-23) + the
         one all-standalone AGS installer (AD-31/AD-37))."""
         imports = _load_imports()
-        assert len(imports) == 24, (
-            f"bootstrap.yaml must import exactly 24 playbooks; found {len(imports)}"
+        assert len(imports) == 25, (
+            f"bootstrap.yaml must import exactly 25 playbooks; found {len(imports)}"
         )
         for entry in imports:
             assert "import_playbook" in entry, (
@@ -99,10 +100,10 @@ class TestBootstrapPlaybook:
             )
 
     def test_imports_in_exact_dependency_order(self) -> None:
-        """AC 4: the twenty-four imports appear in the EXACT dependency order —
+        """AC 4: the twenty-five imports appear in the EXACT dependency order —
         packages → power-options → cli-tools → runtime-daemon → runtime-clipboard → filesystem →
         assets → ags-platform → gui-tools → compositor-configs → ags-apps-units →
-        config-copies → settings → zsh-tools → zsh-config → wlogout-config →
+        icon-consumers → config-copies → settings → zsh-tools → zsh-config → wlogout-config →
         kitty-config → btop-config → config-links (pre-seed) → runtime-seed →
         config-links-post-seed → display-manager → gloview-plugin → verify
         (Epic 4: no default-palette/icons; BUG-006 splits config-links).
@@ -112,7 +113,9 @@ class TestBootstrapPlaybook:
         notifications overlay starts. compositor-configs MUST precede
         ags-apps-units so the app role sees the current assets-owned
         hypr/autostart.lua. ags-platform MUST precede the installer
-        (the shared shortcut resolves the tuple platform unit)."""
+        (the shared shortcut resolves the tuple platform unit). icon-consumers
+        MUST follow ags-apps-units (it reads the installed tags) and precede
+        verify (which re-validates the composed files)."""
         order = [str(entry["import_playbook"]) for entry in _load_imports()]
         assert order == _EXPECTED_ORDER, (
             f"bootstrap.yaml import order must be {_EXPECTED_ORDER}; got {order}"

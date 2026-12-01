@@ -86,6 +86,7 @@
 - import_playbook: gui-tools.yaml
 - import_playbook: compositor-configs.yaml
 - import_playbook: ags-apps-units.yaml
+- import_playbook: icon-consumers.yaml
 - import_playbook: config-copies.yaml
 - import_playbook: settings.yaml
 - import_playbook: zsh-tools.yaml

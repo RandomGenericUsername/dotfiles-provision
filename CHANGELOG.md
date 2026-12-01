@@ -1,3 +1,41 @@
+## 0.1.122
+
+Compose icon-consumer declarations and gate the corpus projections.
+
+The engine now treats the deployed corpus `<install>/icon-mappings/icons.yaml`
+as the only authority for icon groups and their surfaces.
+
+- A new `icon_consumers` role (placed after `ags-apps-units`, before `verify`)
+  composes `<install>/icon-consumers/<id>.yaml`, one file per declaration, from
+  every installed app tag that ships `icon-consumers.yaml` at its root plus the
+  composition's `manifests_dir/icon-consumers.yaml` list (split per consumer).
+  It fails the provision when a category's resolved surface
+  (`surface ?? context default`) is not served by a group it claims, when a
+  declared group is absent from the corpus, when the declaration `surfaces` is
+  not the union of the resolved category surfaces, when a flat group is not
+  claimed by a category, or when a consumer id repeats — naming the consumer
+  id, group and surface.
+- `verify` derives the expected consumer-id set from the installed units + the
+  composition list (no hand list), asserts the composed directory is exactly
+  that set, and re-validates every composed file read-only.
+- `verify` asserts the deployed platform unit's `icons.json` is exactly the
+  projection of the deployed corpus: groups copied verbatim,
+  `schemaVersion: 2`, `json.dumps(indent=2, sort_keys=True)` plus a trailing
+  newline (the runtime's `manifest_bytes` wire format). The live
+  `current/icons/icons.json` must match too when the icons layer exists. A
+  mismatch names the platform and corpus tags (the BUG-003 class).
+- `verify` asserts every single-surface `wlogout` group variant `output` exists
+  under `<state>/dotfiles/current/icons/` and names the missing rendered file.
+- The red icon-schema fixtures are fixed: the consumer support window is
+  `icons: 2`, so the assets/verify synthetic checkouts now build
+  schema_major 2.
+- Pins move to dotfiles-assets `v1.4.1` and ags-platform `v1.8.1`, with the
+  consuming app tags bar `v0.7.0`, notifications `v0.5.3`, clipboard `v0.7.5`,
+  wallpaper-selector `v0.6.30`, capture `v0.7.4`, icme `v0.16.0` (btop
+  unchanged) mirrored in every role var, fixture and pin assertion. A PATCH
+  release: the new role is an engine-internal gate, not a consumer contract
+  change (the repo's 0.1.x convention has landed new roles as patches).
+
 ## 0.1.121
 
 Derive the skin CSS target set instead of listing it in `verify`.

@@ -366,10 +366,11 @@ def manifests(ctx: typer.Context) -> None:
     settings = _require_seam(ctx)
     renderer: Renderer = ctx.obj["renderer"]
     # The manifests dir also holds composition DATA records that are not
-    # provision manifests: the AGS app list and the program tuple (AD-31/34).
-    # They are consumed by roles and their own schema gates; the manifests
-    # self-check must not try to read them as `kind:` manifests.
-    composition_data = {"apps.yaml", "program-tuple.yaml"}
+    # provision manifests: the AGS app list, the program tuple (AD-31/34) and
+    # the tool-side icon-consumer list (REQ-152). They are consumed by roles
+    # and their own schema gates; the manifests self-check must not try to read
+    # them as `kind:` manifests.
+    composition_data = {"apps.yaml", "program-tuple.yaml", "icon-consumers.yaml"}
     manifest_paths = sorted(
         path
         for path in settings.seam.manifests_dir.glob("*.yaml")
