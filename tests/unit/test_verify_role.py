@@ -466,24 +466,40 @@ def _skin_manifest_body(name: str) -> str:
     return "\n".join(lines)
 
 
-_SKIN_TEMPLATE_FILES = (
-    "ags.gtk.css.j2",
-    "ags-clipboard.gtk.css.j2",
-    "ags-notifications.gtk.css.j2",
-    "ags-wallpaper-selector.gtk.css.j2",
-    "ags-capture.gtk.css.j2",
-    "ags-icme.gtk.css.j2",
-    "ags-btop-studio.gtk.css.j2",
-    "gtk3.gtk.css.j2",
-    "gtk4.gtk.css.j2",
-    "wlogout.gtk.css.j2",
-    "rofi.rasi.j2",
-    "kitty.conf.j2",
-)
+#: The skin class's fixed NON-APP CSS targets. This tuple stands in for the
+#: deployed `skins/schema.json` `frozen.non_app_targets` (the assets corpus is a
+#: separate repo); the APP targets are never listed -- they are derived from the
+#: composition app-list fixture, exactly as production verify derives them.
+_SKIN_NON_APP_TARGETS = ("gtk3", "gtk4", "wlogout")
+_SKIN_ARTIFACT_FILES = ("rofi.rasi.j2", "kitty.conf.j2")
 
 
-def _write_deployed_skins(spine: Path) -> None:
-    """Materialize the deployed <spine>/skins v2 data verify reads."""
+def _composition_apps_file() -> Path:
+    return composition_root() / "dotfiles" / "provisioning" / "apps.yaml"
+
+
+def _app_target_files(apps_file: Path | None = None) -> list[str]:
+    """One `<configDir>.gtk.css.j2` per app in the app list (the ONE rule)."""
+    data = yaml.safe_load((apps_file or _composition_apps_file()).read_text())
+    assert isinstance(data, dict) and data.get("apps")
+    return [f"{item['configDir']}.gtk.css.j2" for item in data["apps"]]
+
+
+def _skin_target_files(apps_file: Path | None = None) -> list[str]:
+    return sorted(
+        _app_target_files(apps_file)
+        + [f"{name}.gtk.css.j2" for name in _SKIN_NON_APP_TARGETS]
+    )
+
+
+def _write_deployed_skins(
+    spine: Path, *, apps_file: Path | None = None
+) -> None:
+    """Materialize the deployed <spine>/skins v2 data verify reads.
+
+    The CSS target set is derived (app list + the class's non-app targets) so
+    adding an app to the fixture app list derives its template here too.
+    """
     skins = spine / "skins"
     manifests = skins / "manifests"
     templates = skins / "templates"
@@ -492,7 +508,7 @@ def _write_deployed_skins(spine: Path) -> None:
         directory.mkdir(parents=True, exist_ok=True)
     for name in ("glass", "flat", "paper", "terminal", "terminal-host"):
         (manifests / f"{name}.toml").write_text(_skin_manifest_body(name))
-    for template in _SKIN_TEMPLATE_FILES:
+    for template in (*_skin_target_files(apps_file), *_SKIN_ARTIFACT_FILES):
         (templates / template).write_text(
             ".skin { border-radius: {{SKIN_SURFACE_PANEL_RADIUS}}px; "
             "color: {{SKIN_INK_INK}}; }\n"
@@ -532,13 +548,17 @@ def _write_deployed_skins(spine: Path) -> None:
                     },
                 },
                 "frozen": {
+                    # The class-owned non-app targets; verify DERIVES the app
+                    # targets from apps.yaml, so this list carries only gtk3/
+                    # gtk4/wlogout.
+                    "non_app_targets": list(_SKIN_NON_APP_TARGETS),
                     "token_groups": {
                         "surface": [],
                         "state": [],
                         "type": [],
                         "ink": [],
                         "layout": [],
-                    }
+                    },
                 },
             }
         )
@@ -2219,6 +2239,10 @@ class TestVerifyVars:
         "verify_skins_contracts_dir",
         "verify_skins_schema_file",
         "verify_skins_manifest_paths",
+        "verify_skins_app_target_names",
+        "verify_skins_non_app_targets",
+        "verify_skins_target_names",
+        "verify_skins_template_files",
         "verify_skins_template_paths",
         "verify_skins_token_paths",
         "verify_skins_token_placeholders",
@@ -2289,12 +2313,78 @@ class TestVerifyVars:
         for name in ("icons", "templates", "configs", "content", "desktop", "skins"):
             assert f"{{{{ verify_assets_tag_dir }}}}/{name}" in dirs
 
-    def test_skins_pin_is_v0180_with_the_v0110_contract_and_templates(self) -> None:
-        """REQ-043: assets v1.2.1 ships five manifests and twelve templates
-        (ten CSS targets plus kitty/rofi artifacts); the accepted contract tag
-        is tracked separately at v0.14.0."""
+    def test_skins_targets_are_derived_not_listed(self) -> None:
+        """The ten-name hand list is gone: app targets derive from the ONE app
+        list (`configDir`), non-app targets from the skin class's declared
+        `frozen.non_app_targets`, and one rule appends the template suffix."""
         data = _vars()
-        assert str(data["verify_assets_pinned_tag"]) == "v1.2.1"
+        for key in (
+            "verify_skins_app_target_names",
+            "verify_skins_non_app_targets",
+            "verify_skins_target_names",
+            "verify_skins_template_files",
+        ):
+            assert isinstance(data[key], str), f"{key} must be a derived expression"
+        app_names = str(data["verify_skins_app_target_names"])
+        assert "verify_ags_apps_document.apps" in app_names
+        assert "configDir" in app_names
+        non_app = str(data["verify_skins_non_app_targets"])
+        assert "'frozen'" in non_app
+        assert "non_app_targets" in non_app
+        assert "verify_skins_schema_file" in non_app
+        assert "verify_skins_app_target_names" in str(data["verify_skins_target_names"])
+        assert "verify_skins_non_app_targets" in str(data["verify_skins_target_names"])
+        assert "verify_skins_target_names" in str(data["verify_skins_template_files"])
+        assert ".gtk.css.j2" in str(data["verify_skins_template_files"])
+        # No list anywhere in the role vars may enumerate a CSS target.
+        for key, value in data.items():
+            if isinstance(value, list):
+                assert not any(
+                    str(item).endswith(".gtk.css.j2") for item in value
+                ), f"{key} still holds a hand-written CSS target list"
+
+    def test_skins_derivation_adds_an_eighth_app_target(self, tmp_path: Path) -> None:
+        """Prove the rule: an eighth app in the app list yields its target with
+        no list edit (renders the production expressions, not a copy)."""
+        from ansible.parsing.dataloader import DataLoader
+        from ansible.template import Templar, trust_as_template
+
+        data = _vars()
+        schema = tmp_path / "schema.json"
+        schema.write_text(
+            json.dumps({"frozen": {"non_app_targets": list(_SKIN_NON_APP_TARGETS)}})
+        )
+        apps = yaml.safe_load(_composition_apps_file().read_text())
+        apps["apps"].append(
+            {
+                "app": "newness",
+                "configDir": "ags-newness",
+                "owner": "standalone",
+            }
+        )
+        variables: dict[str, object] = {
+            "verify_ags_apps_document": apps,
+            "verify_skins_schema_file": str(schema),
+        }
+        for key in (
+            "verify_skins_app_target_names",
+            "verify_skins_non_app_targets",
+            "verify_skins_target_names",
+            "verify_skins_template_files",
+        ):
+            templar = Templar(loader=DataLoader(), variables=variables)
+            variables[key] = templar.template(trust_as_template(str(data[key])))
+        targets = variables["verify_skins_template_files"]
+        assert "ags-newness.gtk.css.j2" in targets
+        assert set(targets) == {
+            f"{item['configDir']}.gtk.css.j2" for item in apps["apps"]
+        } | {f"{name}.gtk.css.j2" for name in _SKIN_NON_APP_TARGETS}
+
+    def test_skins_pin_is_v121_with_the_v0140_contract_and_manifests(self) -> None:
+        """REQ-043: assets v1.3.0 ships five manifests and two class artifacts;
+        the accepted contract tag is tracked separately at v0.14.0."""
+        data = _vars()
+        assert str(data["verify_assets_pinned_tag"]) == "v1.3.0"
         assert str(data["verify_skins_expected_contract_tag"]) == "v0.14.0"
         assert [str(item) for item in data["verify_skins_manifest_names"]] == [
             "glass",
@@ -2302,18 +2392,6 @@ class TestVerifyVars:
             "paper",
             "terminal",
             "terminal-host",
-        ]
-        assert [str(item) for item in data["verify_skins_template_files"]] == [
-            "ags.gtk.css.j2",
-            "ags-clipboard.gtk.css.j2",
-            "ags-notifications.gtk.css.j2",
-            "ags-wallpaper-selector.gtk.css.j2",
-            "ags-capture.gtk.css.j2",
-            "ags-icme.gtk.css.j2",
-            "ags-btop-studio.gtk.css.j2",
-            "gtk3.gtk.css.j2",
-            "gtk4.gtk.css.j2",
-            "wlogout.gtk.css.j2",
         ]
         assert [str(item) for item in data["verify_skins_artifact_files"]] == [
             "rofi.rasi.j2",
@@ -3755,8 +3833,15 @@ class TestVerifyAssetsSchemaWindow:
 
 
 _SKIN_VERIFY_TASK_NAMES = (
+    # The derivation input: the ONE composition app list (apps.yaml) becomes
+    # `verify_ags_apps_document`, which the CSS target set is derived from.
+    "Read the composition app list and program tuple for the AGS owner audit",
     "Check the deployed skin plane data is present",
     "Assert the deployed skin plane data has the pinned types",
+    "Assert the deployed skin class declares its non-app CSS targets",
+    "Find the deployed skin CSS target templates",
+    "Derive the deployed skin target names from the template files",
+    "Assert the deployed skin target set is exactly the derived set",
     "Read the deployed skin manifests",
     "Validate the deployed skin manifests against the v2 token paths",
     "Assert the deployed skin manifests have the pinned v2 shape",
@@ -3783,7 +3868,11 @@ def _selected_verify_skin_tasks() -> list[dict[str, object]]:
 
 
 def _run_verify_skin_tasks(
-    tmp_path: Path, tasks: list[dict[str, object]], install: Path
+    tmp_path: Path,
+    tasks: list[dict[str, object]],
+    install: Path,
+    *,
+    manifests_dir: Path | None = None,
 ) -> subprocess.CompletedProcess[str]:
     """Run the real skin-plane tasks with the role vars against a temp spine."""
     ansible_playbook = shutil.which("ansible-playbook")
@@ -3798,7 +3887,13 @@ def _run_verify_skin_tasks(
                     "hosts": "localhost",
                     "gather_facts": False,
                     "vars_files": [str(_ROLES_DIR / "vars" / "main.yml")],
-                    "vars": {"install_dir": str(install)},
+                    "vars": {
+                        "install_dir": str(install),
+                        "manifests_dir": str(
+                            manifests_dir
+                            or composition_root() / "dotfiles" / "provisioning"
+                        ),
+                    },
                     "tasks": tasks,
                 }
             ],
@@ -3834,8 +3929,8 @@ class TestVerifySkinPlane:
     def test_deployed_skin_plane_accepts_the_fifth_terminal_host_manifest(
         self, tmp_path: Path
     ) -> None:
-        """REQ-039/REQ-040: all five manifests expand through ten CSS targets
-        and the rofi rasi artifact."""
+        """REQ-039/REQ-040: all five manifests expand through the DERIVED CSS
+        targets and the rofi rasi artifact."""
         install = tmp_path / "spine"
         _write_deployed_skins(install)
         manifests = sorted(
@@ -3896,7 +3991,11 @@ class TestVerifySkinPlane:
     def test_skin_plane_rejects_a_missing_per_app_template(
         self, tmp_path: Path
     ) -> None:
-        """REQ-021/REQ-033: every <configDir> template must be deployed."""
+        """REQ-021/REQ-033: every apps.yaml configDir target must be deployed.
+
+        The app is still in the app list, so the DERIVED set contains its
+        target and the set-equality assert names it missing.
+        """
         install = tmp_path / "spine"
         _write_deployed_skins(install)
         (install / "skins" / "templates" / "ags-clipboard.gtk.css.j2").unlink()
@@ -3905,8 +4004,84 @@ class TestVerifySkinPlane:
         )
         output = result.stdout + result.stderr
         assert result.returncode != 0, "a missing per-app template must fail verify"
-        assert "deployed skin plane" in output, output
-        assert "incomplete" in output, output
+        assert "not the derived set" in output, output
+        assert "ags-clipboard" in output, output
+
+    def test_skin_plane_rejects_a_schema_without_non_app_targets(
+        self, tmp_path: Path
+    ) -> None:
+        """Version skew: the old schema (frozen.required_targets only) cannot
+        feed the derivation, so verify fails naming the required assets tag."""
+        install = tmp_path / "spine"
+        _write_deployed_skins(install)
+        _rewrite_skin_schema(
+            install, lambda data: data["frozen"].pop("non_app_targets", None)
+        )
+        result = _run_verify_skin_tasks(
+            tmp_path, _selected_verify_skin_tasks(), install
+        )
+        output = result.stdout + result.stderr
+        assert result.returncode != 0, "a schema without non_app_targets must fail"
+        assert "frozen.non_app_targets" in output, output
+        assert "v1.3.0" in output, output
+
+    def test_skin_plane_rejects_an_extra_target_template(self, tmp_path: Path) -> None:
+        """An extra template is not in the derived set, so it must fail."""
+        install = tmp_path / "spine"
+        _write_deployed_skins(install)
+        (install / "skins" / "templates" / "ags-retired.gtk.css.j2").write_text(
+            ".skin { color: {{SKIN_INK_INK}}; }\n"
+        )
+        result = _run_verify_skin_tasks(
+            tmp_path, _selected_verify_skin_tasks(), install
+        )
+        output = result.stdout + result.stderr
+        assert result.returncode != 0, "an extra target template must fail verify"
+        assert "not the derived set" in output, output
+        assert "ags-retired" in output, output
+
+    def test_skin_plane_derives_an_eighth_app_target_with_no_list_edit(
+        self, tmp_path: Path
+    ) -> None:
+        """Proof of the rule: append an eighth app to a fixture apps.yaml and
+        deploy its derived template -- verify passes with no target-list edit
+        anywhere, and the template is accepted because the set is derived."""
+        provisioning = tmp_path / "provisioning"
+        shutil.copytree(
+            composition_root() / "dotfiles" / "provisioning", provisioning
+        )
+        apps_file = provisioning / "apps.yaml"
+        document = yaml.safe_load(apps_file.read_text())
+        document["apps"].append(
+            {
+                "app": "newness",
+                "installDir": "newness",
+                "owner": "standalone",
+                "repo": "https://example.invalid/ags-newness.git",
+                "tag": "v0.1.0",
+                "instance": "newness",
+                "configDir": "ags-newness",
+                "configLink": "ags-newness",
+                "spineLink": "ags-newness",
+                "xdgLink": "ags-newness",
+                "launch": "on-demand",
+                "cutoverId": "REQ-154",
+            }
+        )
+        apps_file.write_text(yaml.safe_dump(document, sort_keys=False))
+        install = tmp_path / "spine"
+        _write_deployed_skins(install, apps_file=apps_file)
+        derived = _skin_target_files(apps_file)
+        assert "ags-newness.gtk.css.j2" in derived
+        result = _run_verify_skin_tasks(
+            tmp_path,
+            _selected_verify_skin_tasks(),
+            install,
+            manifests_dir=provisioning,
+        )
+        output = result.stdout + result.stderr
+        assert result.returncode == 0, output
+        assert "failed=0" in output, output
 
     def test_skin_plane_rejects_a_tampered_v2_manifest(
         self, tmp_path: Path

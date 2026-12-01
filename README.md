@@ -75,8 +75,9 @@ dotfiles-provision apply -e runtime_palette_producer=tpr
 The `assets` role mirrors the pinned `dotfiles-assets` `skins/` class to
 `<install>/skins` — the runtime's first skin root, ahead of `<install>/config/skins`
 and the `<install>/assets/<tag>/skins` checkout. The copy is data only
-(five manifests, the ten `<configDir>.gtk.css.j2` CSS templates — seven AGS
-targets plus gtk3, gtk4 and wlogout — the rofi `.rasi` artifact, the vendored
+(five manifests, one derived `<configDir>.gtk.css.j2` per app in the
+composition's `apps.yaml` plus the skin class's declared non-app targets
+`gtk3`/`gtk4`/`wlogout`, the rofi `.rasi` artifact, the vendored
 `contracts/` + PIN and `schema.json`); the
 runtime derives, caches and reconciles skins, and owns
 `config/<configDir>/skin.css` / `skin.json`. Provisioning guarantees only the
@@ -88,10 +89,12 @@ exists yet; the post-seed `state_links` pass replaces it with the stable
 `current/appearance/wlogout.css` link.
 
 `make pin-audit` (part of `make gates-pin`) structurally asserts that
-`verify_skins_manifest_names` is exactly the released five manifests and that
-`verify_skins_template_files` is exactly the ten CSS consumer targets,
-`verify_skins_artifact_files` is the rofi `rasi` artifact, alongside the
-assets/contracts/platform pin mirrors.
+`verify_skins_manifest_names` is exactly the released five manifests,
+`verify_skins_artifact_files` is the class's two artifact templates, and that
+the CSS target set is DERIVED — every app's `configDir` from `apps.yaml` plus
+the skin class's `frozen.non_app_targets`, never a literal list — alongside the
+assets/contracts/platform pin mirrors. `verify` itself asserts the derived set
+equals the deployed template files exactly (no extras, none missing).
 
 ## Always-on AGS supervision (REQ-023)
 

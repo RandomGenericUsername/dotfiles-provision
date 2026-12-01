@@ -192,7 +192,7 @@ verify_install_spine_dirs:
 #   class contracts against `verify_assets_schema_support`.
 verify_assets_dir: "{{ install_dir | trim }}/assets"
 verify_assets_pinned_file: "{{ verify_assets_dir }}/pinned"
-verify_assets_pinned_tag: v1.2.1
+verify_assets_pinned_tag: v1.3.0
 verify_assets_tag_dir: "{{ verify_assets_dir }}/{{ verify_assets_pinned_tag }}"
 verify_assets_class_dirs:
   - "{{ verify_assets_tag_dir }}/icons"
@@ -237,30 +237,40 @@ verify_skins_manifest_names:
 verify_skins_manifest_paths: >-
   {{ verify_skins_manifest_names | map('regex_replace', '^',
      verify_skins_manifests_dir ~ '/') | map('regex_replace', '$', '.toml') | list }}
-#: v1.2.1 ships one `<configDir>.gtk.css.j2` per CSS target: the seven AGS
-#: app templates plus the non-AGS wlogout, gtk3 and gtk4 consumers. The
-#: expander renders `<configDir>.css`; a missing template would leave that
-#: consumer's generated sheet unbacked (W-2.1/W-2.9, F-2.1/F-4.2).
-verify_skins_template_files:
-  - ags.gtk.css.j2
-  - ags-clipboard.gtk.css.j2
-  - ags-notifications.gtk.css.j2
-  - ags-wallpaper-selector.gtk.css.j2
-  - ags-capture.gtk.css.j2
-  - ags-icme.gtk.css.j2
-  - ags-btop-studio.gtk.css.j2
-  - gtk3.gtk.css.j2
-  - gtk4.gtk.css.j2
-  - wlogout.gtk.css.j2
-#: v1.2.1 ships two non-CSS artifact templates: rofi/rasi and kitty/conf.
+#: The deployed CSS target set is DERIVED, never listed: the hand list that
+#: duplicated the app inventory caused two deploy failures. Two sources, ONE
+#: rule:
+#:   * every app in the composition's apps.yaml names a target through its
+#:     `configDir` (`verify_ags_apps_document` is that parsed app list, set in
+#:     tasks/main.yml before the skin plane is read);
+#:   * the skin class declares its fixed NON-APP targets as DATA in
+#:     `skins/schema.json` `frozen.non_app_targets` (gtk3, gtk4, wlogout);
+#:     verify reads the deployed schema, it never name-matches consumers.
+#: The rule: `<name>.gtk.css.j2` for every derived name. An eighth app needs no
+#: engine edit, and verify asserts the derived set equals the deployed template
+#: files (no extras, none missing).
+verify_skins_app_target_names: >-
+  {{ verify_ags_apps_document.apps | map(attribute='configDir') | list }}
+verify_skins_non_app_targets: >-
+  {{ (((lookup('file', verify_skins_schema_file) | from_json).get('frozen') or {})
+      .get('non_app_targets', [])) }}
+verify_skins_target_names: >-
+  {{ (verify_skins_app_target_names + verify_skins_non_app_targets) | sort }}
+verify_skins_template_files: >-
+  {{ verify_skins_target_names | map('regex_replace', '$', '.gtk.css.j2') | list }}
+#: The pinned corpus ships two non-CSS artifact templates: rofi/rasi and kitty/conf.
 #: They are NOT CSS targets and must never be validated as one (contracts
 #: v0.14.0 keeps CSS exclusively in appearance.targets).
 verify_skins_artifact_files:
   - rofi.rasi.j2
   - kitty.conf.j2
-#: Every deployed template the verify expansion gate reads (CSS targets plus
-#: non-CSS artifacts). `verify_skins_template_files` stays the CSS-target list
-#: the pin audit checks against the schema's frozen target set.
+#: The class-data artifacts' deployed paths. They are checked here as data
+#: (the derived CSS target set has its own set-equality assert).
+verify_skins_artifact_paths: >-
+  {{ verify_skins_artifact_files | map('regex_replace', '^',
+     verify_skins_templates_dir ~ '/') | list }}
+#: Every deployed template the verify expansion gate reads (derived CSS targets
+#: plus non-CSS artifacts).
 verify_skins_template_paths: >-
   {{ (verify_skins_template_files + verify_skins_artifact_files) | map('regex_replace', '^',
      verify_skins_templates_dir ~ '/') | list }}
@@ -551,7 +561,7 @@ verify_skins_contract_paths: >-
      verify_skins_contracts_dir ~ '/') | list }}
 #: The engine's accepted skins contract tag mirrors the composition tuple
 #: `contracts` pin (v0.14.0, the additive `surface.overlay` release). The
-#: pinned `dotfiles-assets v1.2.1` corpus vendors the same tag. The PIN, the
+#: pinned `dotfiles-assets v1.3.0` corpus vendors the same tag. The PIN, the
 #: four canonical vendored schemas (appearance manifest/json/artifact +
 #: generation) and the local schema envelope must all name the same tag.
 verify_skins_expected_contract_tag: v0.14.0
@@ -1027,7 +1037,7 @@ verify_palette_files:
 #   XDG resolution).
 verify_icons_dir: "{{ verify_state_current_dir }}/icons"
 verify_icons_samples:
-  # schema_major 2 corpus (assets v1.2.1): multi-surface groups derive
+  # schema_major 2 corpus (assets v1.3.0): multi-surface groups derive
   # `<stem>@<surface>.svg`; the retired `system-*` rows are gone. Single-surface
   # groups keep bare names. Every sample below is produced by the live render.
   - "{{ verify_state_current_dir }}/icons/battery-0@wallpaper.svg"

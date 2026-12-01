@@ -5,12 +5,14 @@ This is deliberately narrow: it catches stale asset/contract/platform tags in
 role vars and the fixture tuple before a pin-only release enters the (much more
 expensive) full gates. It does not replace the full gates for behavior changes.
 
-Skin consumer coverage is structural, not a schema validator: the deployed
-skin plane must name exactly the released five manifests, the ten
-`<configDir>.gtk.css.j2` CSS targets and the rofi `rasi` / kitty `conf`
-artifacts (twelve templates in total). In particular, `terminal-host`, `gtk3`,
-`gtk4`, the rofi artifact and the kitty artifact are part of the v0.22.1
-release and must not silently drop out of `verify` again.
+Skin consumer coverage is structural, not a schema validator, and the CSS
+target inventory is DERIVED, never listed: app targets come from the ONE
+composition app list (`configDir` -> `<configDir>.gtk.css.j2`) and non-app
+targets from the skin class's `skins/schema.json` `frozen.non_app_targets`.
+This audit therefore proves the engine still DERIVES (no literal target list
+crept back into the verify vars) and that the class-declared artifacts and
+manifests are exact. The deployed set equality (no extras, none missing) is
+verify's job, where the deployed apps.yaml + schema are available.
 """
 
 from __future__ import annotations
@@ -24,26 +26,16 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 
-# Released dotfiles-assets v0.22.1 skin plane. Keep these ordered sets explicit:
-# the audit is a pin/structural check, so a missing or extra name is a drift.
+# Released dotfiles-assets skin plane. The manifest and artifact sets are class
+# data, so they stay explicit (a missing/extra name is drift). The CSS TARGET
+# set is NOT listed: it is derived from the app list + the skin class, and this
+# audit checks that the engine derives instead of enumerating.
 EXPECTED_SKIN_MANIFEST_NAMES = (
     "glass",
     "flat",
     "paper",
     "terminal",
     "terminal-host",
-)
-EXPECTED_SKIN_TARGET_FILES = (
-    "ags.gtk.css.j2",
-    "ags-clipboard.gtk.css.j2",
-    "ags-notifications.gtk.css.j2",
-    "ags-wallpaper-selector.gtk.css.j2",
-    "ags-capture.gtk.css.j2",
-    "ags-icme.gtk.css.j2",
-    "ags-btop-studio.gtk.css.j2",
-    "gtk3.gtk.css.j2",
-    "gtk4.gtk.css.j2",
-    "wlogout.gtk.css.j2",
 )
 EXPECTED_SKIN_ARTIFACT_FILES = ("rofi.rasi.j2", "kitty.conf.j2")
 
@@ -95,17 +87,54 @@ def _skin_plane_errors(root: Path) -> list[str]:
             "(glass, flat, paper, terminal, terminal-host)"
         )
 
-    target_files = [
-        str(name) for name in verify_vars.get("verify_skins_template_files", [])
-    ]
-    expected_targets = list(EXPECTED_SKIN_TARGET_FILES)
-    if len(target_files) != len(expected_targets) or set(target_files) != set(
-        expected_targets
+    # The CSS target set must be DERIVED, never a literal list. A list here (or
+    # any list value holding a `<configDir>.gtk.css.j2` name) means the engine
+    # has re-acquired a second inventory of the app list.
+    def _literal_target_lists() -> list[str]:
+        offenders: list[str] = []
+        for key, value in verify_vars.items():
+            if isinstance(value, list) and any(
+                str(item).endswith(".gtk.css.j2") for item in value
+            ):
+                offenders.append(str(key))
+        return sorted(offenders)
+
+    target_expr = str(verify_vars.get("verify_skins_template_files", ""))
+    app_expr = str(verify_vars.get("verify_skins_app_target_names", ""))
+    non_app_expr = str(verify_vars.get("verify_skins_non_app_targets", ""))
+    if not target_expr.strip().startswith("{{"):
+        errors.append(
+            "verify_skins_template_files must be a derived Jinja expression, "
+            "not a literal list: app targets come from apps.yaml configDir and "
+            "non-app targets from skins/schema.json frozen.non_app_targets"
+        )
+    if "verify_skins_target_names" not in target_expr or ".gtk.css.j2" not in (
+        target_expr
     ):
         errors.append(
-            "verify_skins_template_files="
-            f"{target_files!r}, expected exactly the ten released CSS targets "
-            f"{expected_targets!r}"
+            "verify_skins_template_files must map verify_skins_target_names "
+            "with the one `<name>.gtk.css.j2` rule (found "
+            f"{target_expr.strip()!r})"
+        )
+    if (
+        "verify_ags_apps_document" not in app_expr
+        or "configDir" not in app_expr
+    ):
+        errors.append(
+            "verify_skins_app_target_names must derive every app's configDir "
+            f"from the app list (found {app_expr.strip()!r})"
+        )
+    if "non_app_targets" not in non_app_expr:
+        errors.append(
+            "verify_skins_non_app_targets must read frozen.non_app_targets "
+            "from the deployed skin schema, not name-match consumers (found "
+            f"{non_app_expr.strip()!r})"
+        )
+    offenders = _literal_target_lists()
+    if offenders:
+        errors.append(
+            "verify vars still hold a hand-written CSS target list: "
+            f"{offenders}; the app list is the only inventory"
         )
 
     artifact_files = [
@@ -184,7 +213,7 @@ def audit(root: Path = ROOT) -> tuple[list[str], dict[str, str | int]]:
         "platform": platform_tag,
         "apps": len(expected_app_tags),
         "skins": len(EXPECTED_SKIN_MANIFEST_NAMES),
-        "targets": len(EXPECTED_SKIN_TARGET_FILES),
+        "targets": "derived",
         "artifacts": len(EXPECTED_SKIN_ARTIFACT_FILES),
     }
     return errors, summary

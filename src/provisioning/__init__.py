@@ -3,6 +3,6 @@
 Renders structured output through the shared ``cli-output`` package.
 """
 
-__version__ = "0.1.120"
+__version__ = "0.1.121"
 
 __all__ = ["__version__"]

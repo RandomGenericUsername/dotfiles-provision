@@ -173,10 +173,10 @@ docs-check:
 gates: $(GATES)
 
 # Pin-only preflight: all engine asset/contract/platform mirrors match the
-# composition fixture, and the skin plane names exactly the released five
-# manifests, ten CSS targets and the rofi rasi artifact. Use `gates-pin` for
-# version/fixture-only changes; keep `gates` (full test + hermetic) for
-# behavior/schema changes.
+# composition fixture, the skin plane names exactly the released five manifests
+# and class artifacts, and the CSS target set is still DERIVED from the app list
+# + the skin class (no hand list). Use `gates-pin` for version/fixture-only
+# changes; keep `gates` (full test + hermetic) for behavior/schema changes.
 pin-audit:
 	python3 scripts/pin-audit.py
 

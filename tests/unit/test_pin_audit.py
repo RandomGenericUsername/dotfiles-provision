@@ -55,12 +55,20 @@ def _edit_verify_list(root: Path, key: str, mutate) -> None:
     path.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
 
 
+def _set_verify_var(root: Path, key: str, value: object) -> None:
+    path = root / "ansible/roles/verify/vars/main.yml"
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    assert isinstance(data, dict)
+    data[key] = value
+    path.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
+
+
 def test_repository_pin_audit_passes() -> None:
     result = _run(_ENGINE_ROOT)
     assert result.returncode == 0, result.stdout + result.stderr
     assert "pin-audit: PASS" in result.stdout
     assert "skins=5" in result.stdout
-    assert "targets=10" in result.stdout
+    assert "targets=derived" in result.stdout
     assert "artifacts=2" in result.stdout
 
 
@@ -89,30 +97,47 @@ def test_extra_skin_manifest_fails(tmp_path: Path) -> None:
     assert "verify_skins_manifest_names" in result.stderr
 
 
-def test_missing_wlogout_consumer_target_fails(tmp_path: Path) -> None:
+def test_literal_css_target_list_fails(tmp_path: Path) -> None:
+    """A hand-written ten-name list must fail: the app list owns the inventory."""
     root = _minimal_root(tmp_path)
-    _edit_verify_list(
+    _set_verify_var(
         root,
         "verify_skins_template_files",
-        lambda files: files.remove("wlogout.gtk.css.j2"),
+        ["ags.gtk.css.j2", "gtk3.gtk.css.j2", "gtk4.gtk.css.j2"],
     )
     result = _run(root)
     assert result.returncode == 1
     assert "verify_skins_template_files" in result.stderr
-    assert "wlogout.gtk.css.j2" in result.stderr
+    assert "derived" in result.stderr
 
 
-def test_missing_gtk_consumer_target_fails(tmp_path: Path) -> None:
+def test_app_targets_without_the_app_list_derivation_fail(tmp_path: Path) -> None:
+    """Listing app targets instead of deriving `configDir` from apps.yaml fails."""
     root = _minimal_root(tmp_path)
-    _edit_verify_list(
+    _set_verify_var(
         root,
-        "verify_skins_template_files",
-        lambda files: files.remove("gtk3.gtk.css.j2"),
+        "verify_skins_app_target_names",
+        ["ags", "ags-clipboard"],
     )
     result = _run(root)
     assert result.returncode == 1
-    assert "verify_skins_template_files" in result.stderr
-    assert "gtk3.gtk.css.j2" in result.stderr
+    assert "verify_skins_app_target_names" in result.stderr
+    assert "configDir" in result.stderr
+
+
+def test_non_app_targets_without_the_skin_class_fail(tmp_path: Path) -> None:
+    """Name-matching the class's non-app targets instead of reading
+    frozen.non_app_targets fails."""
+    root = _minimal_root(tmp_path)
+    _set_verify_var(
+        root,
+        "verify_skins_non_app_targets",
+        ["gtk3", "gtk4", "wlogout"],
+    )
+    result = _run(root)
+    assert result.returncode == 1
+    assert "verify_skins_non_app_targets" in result.stderr
+    assert "non_app_targets" in result.stderr
 
 
 @pytest.mark.parametrize("artifact", ["rofi.rasi.j2", "kitty.conf.j2"])
@@ -129,16 +154,19 @@ def test_missing_skin_artifact_fails(tmp_path: Path, artifact: str) -> None:
     assert artifact in result.stderr
 
 
-def test_extra_skin_target_fails(tmp_path: Path) -> None:
+def test_extra_css_target_in_any_var_fails(tmp_path: Path) -> None:
+    """A stray list of CSS target names anywhere in the role vars is the same
+    second inventory, so the audit fails naming that var."""
     root = _minimal_root(tmp_path)
-    _edit_verify_list(
+    _set_verify_var(
         root,
-        "verify_skins_template_files",
-        lambda files: files.append("ags-retired.gtk.css.j2"),
+        "verify_skins_retired_targets",
+        ["ags-retired.gtk.css.j2"],
     )
     result = _run(root)
     assert result.returncode == 1
-    assert "verify_skins_template_files" in result.stderr
+    assert "hand-written CSS target list" in result.stderr
+    assert "verify_skins_retired_targets" in result.stderr
 
 
 def test_extra_skin_artifact_fails(tmp_path: Path) -> None:

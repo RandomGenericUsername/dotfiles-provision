@@ -1656,7 +1656,7 @@
   loop: >-
     {{ [verify_skins_dir, verify_skins_manifests_dir,
         verify_skins_templates_dir, verify_skins_contracts_dir]
-       + verify_skins_manifest_paths + verify_skins_template_paths
+       + verify_skins_manifest_paths + verify_skins_artifact_paths
        + verify_skins_contract_paths + [verify_skins_schema_file] }}
   register: verify_skins_data_checks
 
@@ -1671,7 +1671,7 @@
         verify_skins_data_checks.results
         | map(attribute='stat.isreg', default=false) | select | list | length
         == (verify_skins_manifest_paths | length)
-           + (verify_skins_template_paths | length)
+           + (verify_skins_artifact_paths | length)
            + (verify_skins_contract_paths | length) + 1
     fail_msg: >-
       the deployed skin plane under {{ verify_skins_dir }} is incomplete. The
@@ -1679,6 +1679,66 @@
       (manifests/, templates/, contracts/ + schema.json); the runtime reads
       manifests and templates from there before config/skins or the pinned
       checkout. Re-run the assets playbook (and check the assets pin).
+  when: not ansible_check_mode
+
+#: The CSS target set is DERIVED (apps.yaml configDir + the skin class's
+#: frozen.non_app_targets), so this pair is the whole inventory check: the
+#: deployed templates must equal the derived set exactly. A hand list lived
+#: here and duplicated the app inventory; it is gone -- adding an app target
+#: requires no engine edit, and an extra template cannot land silently.
+- name: Assert the deployed skin class declares its non-app CSS targets
+  ansible.builtin.assert:
+    that:
+      - verify_skins_non_app_targets is sequence
+      - verify_skins_non_app_targets | length > 0
+    fail_msg: >-
+      {{ verify_skins_schema_file }} does not declare a non-empty
+      frozen.non_app_targets list. The CSS target set is derived from the app
+      list plus the skin class's non-app targets, so the deployed corpus must be
+      dotfiles-assets v1.3.0 or newer (the tag that replaced the hand-written
+      frozen.required_targets with frozen.non_app_targets). Re-run the assets
+      playbook against the pinned {{ verify_assets_pinned_tag }} corpus.
+  when: not ansible_check_mode
+
+- name: Find the deployed skin CSS target templates
+  ansible.builtin.find:
+    paths: "{{ verify_skins_templates_dir }}"
+    patterns: "*.gtk.css.j2"
+    file_type: file
+  register: verify_skins_target_template_find
+  when: not ansible_check_mode
+
+- name: Derive the deployed skin target names from the template files
+  ansible.builtin.set_fact:
+    verify_skins_found_target_names: >-
+      {{ verify_skins_target_template_find.files
+         | map(attribute='path') | map('basename')
+         | map('regex_replace', '\.gtk\.css\.j2$', '') | sort | list }}
+  when: not ansible_check_mode
+
+- name: Assert the deployed skin target set is exactly the derived set
+  ansible.builtin.assert:
+    that:
+      - >-
+        (verify_skins_app_target_names
+         | intersect(verify_skins_non_app_targets) | length) == 0
+      - (verify_skins_found_target_names | sort) == (verify_skins_target_names | sort)
+      - >-
+        (verify_skins_app_target_names
+         | difference(verify_skins_found_target_names) | length) == 0
+    fail_msg: >-
+      the deployed skins/templates CSS target set is not the derived set.
+      Derived: every apps.yaml configDir
+      ({{ verify_skins_app_target_names | join(', ') }}) plus the skin class's
+      frozen.non_app_targets
+      ({{ verify_skins_non_app_targets | join(', ') }})
+      = {{ verify_skins_target_names | join(', ') }}; found
+      {{ verify_skins_found_target_names | join(', ') }}.
+      An extra template is neither an app configDir nor a declared non-app
+      target; a missing one leaves that consumer's generated sheet unbacked.
+      A configDir that equals a declared non-app target is ambiguous. Re-run
+      the assets playbook against the pinned {{ verify_assets_pinned_tag }}
+      corpus.
   when: not ansible_check_mode
 
 - name: Read the deployed skin manifests
@@ -1730,9 +1790,10 @@
          | difference(verify_skins_token_placeholders) | length) == 0
     fail_msg: >-
       {{ item.item }} is empty, has no {{ '{{SKIN_' }} placeholders, or names a
-      placeholder outside the v2 CSS token paths. The ten
-      <configDir>.gtk.css.j2 CSS targets (seven AGS + gtk3 + gtk4 + wlogout)
-      and the rofi.rasi.j2 artifact must all be real expander inputs whose
+      placeholder outside the v2 CSS token paths. Every derived
+      <configDir>.gtk.css.j2 CSS target
+      ({{ verify_skins_target_names | join(', ') }}) and the rofi.rasi.j2
+      artifact must all be real expander inputs whose
       placeholders resolve against every v2 manifest
       ({{ verify_skins_manifest_names | join('/') }}); layout tokens are
       TSX-owned and must never be expanded into CSS. Re-run the assets playbook
@@ -2899,7 +2960,7 @@
       sheet last (W-2.6): {{ verify_wlogout_appearance_import.stderr | default('') }}.
       Expected the palette import first and `@import url("appearance.css");`
       last, with wallpaper/icons/layout/transitions kept app-owned. The
-      wlogout_config role renders the pinned assets v1.2.1 style.css.tpl; run
+      wlogout_config role renders the pinned assets v1.3.0 style.css.tpl; run
       the wlogout-config playbook (needs assets + runtime-seed first).
   when: not ansible_check_mode
 

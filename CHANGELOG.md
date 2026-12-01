@@ -1,3 +1,30 @@
+## 0.1.121
+
+Derive the skin CSS target set instead of listing it in `verify`.
+
+`verify_skins_template_files` was a hand-written list of the ten
+`<configDir>.gtk.css.j2` targets (seven AGS apps plus `gtk3`, `gtk4`,
+`wlogout`), and `scripts/pin-audit.py` carried the same list again. That made
+the engine a second inventory of the composition's `apps.yaml`: adding an app,
+or renaming a `configDir`, failed deploy until both lists were edited by hand.
+
+The set is now DERIVED by one rule. Every app in `apps.yaml` yields
+`<configDir>.gtk.css.j2`, and the skin class's fixed non-app targets are read
+from the deployed `skins/schema.json` `frozen.non_app_targets` (data, not
+name-matching). `verify` asserts the derived set equals the deployed
+`skins/templates/*.gtk.css.j2` files exactly — no extras, none missing — and
+that every app's `configDir` target exists; a failure names both the derived and
+the found sets. `pin-audit` now fails if a literal `.gtk.css.j2` list reappears
+in the role vars, and the skin-plane fixtures derive their templates from the
+app-list fixture, with tests proving an eighth app needs no list edit and that a
+missing or extra template still fails.
+
+The assets pin moves `v1.2.1 -> v1.3.0` (the corpus release that replaced
+`frozen.required_targets` with `frozen.non_app_targets`), in the `assets` role,
+every role's pin mirror, the verify mirror, the fixture manifest/tuple and the
+pin assertions. Verify fails with a version-skew message if a deployed schema
+predates `frozen.non_app_targets`.
+
 ## 0.1.120
 
 Mirror `ags-platform v1.6.0` in the engine pins.
