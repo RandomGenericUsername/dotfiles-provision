@@ -12,7 +12,7 @@ Provenance: copied from `dotfiles-v3@854bac08` when the engine was extracted
 
 - `dotfiles/provisioning/*.yaml` — the composition manifests the engine reads
   (assets, apps, program tuple, cli tools, config copies, filesystem, packages,
-  scripts and the icon-consumer list), fixture copies.
+  scripts and the icon-consumer manifest list), fixture copies.
 - `dotfiles/provisioning/scripts/gloview-activate` and `gloview-rebuild` —
   byte-for-byte (refreshed for REQ-047 ABI resilience).
 

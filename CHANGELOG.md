@@ -1,3 +1,36 @@
+## 0.1.124
+
+Compose and validate the per-consumer icon manifests; derive the bench projection.
+
+The tool-side declaration model is replaced by doc 118's authored
+`icon-consumer.yaml` per consumer:
+
+- `icon_consumers` reads `icon-consumer.yaml` from every installed app tag
+  (`<install>/apps/<installDir>/<tag>/icon-consumer.yaml`) and the optional
+  `consumer-registry.json`. A legacy `icon-consumers.yaml` at the tag root is
+  ignored with a notice (migrate to the singular manifest).
+- `manifests_dir/icon-consumers.yaml` is now the non-AGS manifest source: a
+  version-1 list of manifest documents, each with `id` and optional `scripts`
+  (`{id, group, variant}`) and no slots/panels.
+- The role emits `<install>/icon-consumers/<id>.yaml` as the validated manifest
+  verbatim plus derived `groups` and `surfaces` lists. The directory is exactly
+  the derived consumer-id set (no hand list) and `verify` re-validates each
+  projected file.
+- Validation fails the provision naming consumer/id/group/surface: manifest
+  shape (version, id, unique slot/panel/element ids, exactly one of
+  state/variant, trigger and parent resolution, the standard element catalog,
+  no unknown keys), every slot/script group in the corpus, every slot surface
+  served, every declared style/variant, and every state/value/condition/action
+  name in the app registry. An app that uses a named function without
+  `consumer-registry.json` fails naming the app.
+- The engine assets mirror and fixtures move to `dotfiles-assets v1.5.0`
+  (family corpus: 27 groups / 111 rows, no ink pins). `verify` icon samples
+  follow the wifi/ethernet/wifi-status and settings family split. The platform
+  mirror stays `ags-platform v1.8.2`; its vendored `icons.json` is still the
+  v1.4.1 projection, so the projection gate fails a real provision of the
+  v1.8.2 + v1.5.0 tuple until the platform manifest is regenerated (the engine
+  fixture uses a matching projection, so the suite is green).
+
 ## 0.1.123
 
 Refresh the platform mirror to `v1.8.2` and the bar fixture to `v0.7.1`.

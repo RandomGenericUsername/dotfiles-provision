@@ -1,18 +1,23 @@
-# icon_consumers role vars — compose the tool-side icon declarations.
+# icon_consumers role vars — compose the per-consumer icon manifests.
 #
 # The corpus (`<install>/icon-mappings/icons.yaml`) says what art exists. This
-# role composes WHO paints which groups and on which surface into
-# `<install>/icon-consumers/<id>.yaml`, one file per declaration, from:
+# role validates every installed app's authored `icon-consumer.yaml` and the
+# composition's non-AGS manifest list, then projects the result into
+# `<install>/icon-consumers/<id>.yaml`, one file per consumer, from:
 #
-#   (a) every installed app tag that ships `icon-consumers.yaml` at its root
-#       (`<install>/apps/<installDir>/<tag>/icon-consumers.yaml`), and
+#   (a) every installed app tag that ships `icon-consumer.yaml` at its root
+#       (`<install>/apps/<installDir>/<tag>/icon-consumer.yaml`), with its
+#       optional `consumer-registry.json`, and
 #   (b) the composition's `manifests_dir/icon-consumers.yaml` list document,
-#       split per consumer (the non-AGS consumers, today `wlogout`).
+#       split per consumer (the non-AGS script consumers, today `wlogout`).
 #
-# The composed directory is a TOOL-SIDE artifact: the runtime never reads it,
-# and it is not a section of the platform's `icons.json` (AD-16/AD-21). The
-# icon workbench reads it through ags-platform's `ports/icon-consumers`
-# contract.
+# The projection is the validated manifest verbatim plus derived `groups` and
+# `surfaces` lists. It is a TOOL-SIDE artifact: the runtime never reads it, and
+# it is not a section of the platform's `icons.json` (AD-16/AD-21). The icon
+# workbench reads it as the usage projection (doc 118 §5).
+#
+# A legacy `icon-consumers.yaml` at an app tag root is ignored with a notice;
+# only the singular `icon-consumer.yaml` is authored input.
 #
 # SEAM (AD-17): `manifests_dir` and `install_dir` arrive as extra-vars from the
 # engine CLI. Nothing here derives a composition path from `playbook_dir`.
@@ -21,10 +26,10 @@ icon_consumers_manifests_dir: "{{ manifests_dir }}"
 icon_consumers_install_dir: "{{ install_dir | trim }}"
 
 # The two composition-owned records: the app list (which installDir/tag units
-# exist) and the composition list for non-AGS consumers.
+# exist) and the composition list of non-AGS manifest documents.
 icon_consumers_apps_file: "{{ icon_consumers_manifests_dir | trim }}/apps.yaml"
 icon_consumers_list_file: "{{ icon_consumers_manifests_dir | trim }}/icon-consumers.yaml"
 
-# The deployed corpus and the composed output directory.
+# The deployed corpus and the projected output directory.
 icon_consumers_corpus_file: "{{ icon_consumers_install_dir }}/icon-mappings/icons.yaml"
 icon_consumers_output_dir: "{{ icon_consumers_install_dir }}/icon-consumers"

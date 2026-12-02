@@ -1,37 +1,32 @@
 # Non-AGS icon consumers.
 #
-# The seven AGS apps own their declarations inside their own repos
-# (`icon-consumers.yaml` at the app tag root, reviewed with the call sites).
-# Everything that draws corpus art but is NOT an AGS app is declared here,
-# because the composition is what deploys it.
+# The seven AGS apps own their authored manifest inside their own repos
+# (`icon-consumer.yaml` at the app tag root, reviewed with the component code,
+# doc 118 §4). Everything that draws corpus art but is NOT an AGS app is
+# declared here, because the composition is what deploys it.
 #
-# The document is the tool-side contract `ags-platform/ports/icon-consumers`
-# defines (version 1). Provisioning composes these entries with each installed
-# app's declaration into `<install>/icon-consumers/<consumer>.yaml`, then
-# validates every declared group against the deployed corpus
-# (`<install>/icon-mappings/icons.yaml`) and fails the provision on a dangling
-# reference. The workbench reads the composed directory; no app reads it.
+# This document is a version-1 list of manifest documents. Each entry carries
+# `id` and optional `scripts` (`{id, group, variant}`) and MUST NOT declare
+# slots or panels: these consumers are file references the engine validates
+# and the bench shows read-only (doc 118 §4.4). Provisioning projects each entry
+# into `<install>/icon-consumers/<id>.yaml` and fails the provision when a
+# script group is absent from the deployed corpus or a variant does not exist.
 #
 # wlogout is the only non-AGS corpus consumer today:
 #   - `dotfiles-assets/templates/wlogout/style.css.tpl` paints six fixed
 #     artifacts from `current/icons` (lock, logout, suspend, hibernate,
 #     shutdown, reboot);
-#   - the whole `wlogout` group is declared here, and the six filenames are
-#     gated against the corpus at provision (the template names them literally,
-#     so a corpus rename must fail loudly instead of blanking the buttons).
+#   - each rendered file is declared as a script reference here, and the
+#     separate check-wlogout gate still asserts every group variant output was
+#     actually rendered (the template names them literally, so a corpus rename
+#     must fail loudly instead of blanking the buttons).
 version: 1
 consumers:
-  - version: 1
-    id: wlogout
-    surfaces:
-      - wallpaper
-    groups:
-      - wlogout
-    categories:
-      - label: Logout menu
-        # A full-screen overlay painted on the wallpaper (the group's ink is
-        # `on_backdrop`); the explicit surface overrides the overlay default.
-        context: overlay
-        surface: wallpaper
-        groups:
-          - wlogout
+  - id: wlogout
+    scripts:
+      - { id: wlogout-hibernate, group: wlogout, variant: hibernate }
+      - { id: wlogout-lock, group: wlogout, variant: lock }
+      - { id: wlogout-logout, group: wlogout, variant: logout }
+      - { id: wlogout-reboot, group: wlogout, variant: reboot }
+      - { id: wlogout-shutdown, group: wlogout, variant: shutdown }
+      - { id: wlogout-suspend, group: wlogout, variant: suspend }

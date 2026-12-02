@@ -192,7 +192,7 @@ verify_install_spine_dirs:
 #   class contracts against `verify_assets_schema_support`.
 verify_assets_dir: "{{ install_dir | trim }}/assets"
 verify_assets_pinned_file: "{{ verify_assets_dir }}/pinned"
-verify_assets_pinned_tag: v1.4.1
+verify_assets_pinned_tag: v1.5.0
 verify_assets_tag_dir: "{{ verify_assets_dir }}/{{ verify_assets_pinned_tag }}"
 verify_assets_class_dirs:
   - "{{ verify_assets_tag_dir }}/icons"
@@ -561,7 +561,7 @@ verify_skins_contract_paths: >-
      verify_skins_contracts_dir ~ '/') | list }}
 #: The engine's accepted skins contract tag mirrors the composition tuple
 #: `contracts` pin (v0.14.0, the additive `surface.overlay` release). The
-#: pinned `dotfiles-assets v1.4.1` corpus vendors the same tag. The PIN, the
+#: pinned `dotfiles-assets v1.5.0` corpus vendors the same tag. The PIN, the
 #: four canonical vendored schemas (appearance manifest/json/artifact +
 #: generation) and the local schema envelope must all name the same tag.
 verify_skins_expected_contract_tag: v0.14.0
@@ -1031,13 +1031,14 @@ verify_palette_files:
 #   (criterion — runtime icons, Epic 4 current-only). The dir is the
 #   runtime's current/icons symlink; the samples are known variants from
 #   icons.yaml so verify proves a REAL render happened, not just an empty dir.
-#   battery-0 predates the settings panel; settings-panel-wifi.svg and
-#   volume-low.svg prove the new groups (add-ags-settings-panel) actually
-#   rendered. Trim lock (derived from verify_state_current_dir — no second
-#   XDG resolution).
+#   battery-0 predates the settings panel; the family corpus (assets v1.5.0)
+#   splits network into wifi/ethernet/wifi-status and settings-panel into
+#   settings/wifi/bluetooth/bluetooth-signal/info/password/hyprmod, so the
+#   samples pin one render per family. Trim lock (derived from
+#   verify_state_current_dir — no second XDG resolution).
 verify_icons_dir: "{{ verify_state_current_dir }}/icons"
 verify_icons_samples:
-  # schema_major 2 corpus (assets v1.4.1): multi-surface groups derive
+  # schema_major 2 corpus (assets v1.5.0): multi-surface groups derive
   # `<stem>@<surface>.svg`; the retired `system-*` rows are gone. Single-surface
   # groups keep bare names. Every sample below is produced by the live render.
   - "{{ verify_state_current_dir }}/icons/battery-0@wallpaper.svg"
@@ -1046,7 +1047,13 @@ verify_icons_samples:
   - "{{ verify_state_current_dir }}/icons/volume-low@dark-glass.svg"
   - "{{ verify_state_current_dir }}/icons/microphone-mic-on@wallpaper.svg"
   - "{{ verify_state_current_dir }}/icons/settings-panel-wifi.svg"
-  - "{{ verify_state_current_dir }}/icons/settings-panel-signal-good.svg"
+  - "{{ verify_state_current_dir }}/icons/settings-panel-bluetooth-signal-good.svg"
+  - "{{ verify_state_current_dir }}/icons/settings-panel-hyprmod.svg"
+  # The family corpus split: wifi bare/badge, ethernet and wifi-status.
+  - "{{ verify_state_current_dir }}/icons/wifi-high-default@wallpaper.svg"
+  - "{{ verify_state_current_dir }}/icons/settings-panel-wifi-signal-full@dark-glass.svg"
+  - "{{ verify_state_current_dir }}/icons/ethernet-connected-default.svg"
+  - "{{ verify_state_current_dir }}/icons/wifi-no-internet-default.svg"
   # Bluetooth bar rune + panel badge (one category, two styles/surfaces):
   - "{{ verify_state_current_dir }}/icons/bluetooth-on@wallpaper.svg"
   - "{{ verify_state_current_dir }}/icons/bluetooth-off@wallpaper.svg"
@@ -1057,11 +1064,12 @@ verify_icons_samples:
   - "{{ verify_state_current_dir }}/icons/media-transport-panel-pause@wallpaper.svg"
 
 # verify_icon_consumers_dir / _apps_file / _list_file / _corpus_file: the
-#   composed tool-side declaration directory and its inputs. The expected
-#   consumer id set is DERIVED from the installed app tags (`apps.yaml`) plus
-#   the composition list — never a hand list. `verify` re-validates every
-#   composed file against the deployed corpus, so a stale/dangling declaration
-#   fails here as well as in the composing role.
+#   projected tool-side manifest directory and its inputs. The expected
+#   consumer id set is DERIVED from the installed app tags (`icon-consumer.yaml`
+#   at the tag root) plus the composition list — never a hand list. `verify`
+#   re-validates every projected manifest against the deployed corpus and the
+#   app registry, so a stale/dangling projection fails here as well as in the
+#   composing role.
 verify_icon_consumers_dir: "{{ install_dir | trim }}/icon-consumers"
 verify_icon_consumers_apps_file: "{{ manifests_dir | trim }}/apps.yaml"
 verify_icon_consumers_list_file: "{{ manifests_dir | trim }}/icon-consumers.yaml"

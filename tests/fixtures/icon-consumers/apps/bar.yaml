@@ -1,60 +1,78 @@
+# Bar consumer manifest (doc 118 §4). One authored file; the projection the
+# bench reads is derived by provisioning. Slots bind icons; panels carry the
+# standard element catalog and the names of the bar's registered functions.
 version: 1
-id: "bar"
-surfaces:
-  - "dark-glass"
-  - "wallpaper"
-groups:
-  - "app-icons"
-  - "battery"
-  - "bluetooth"
-  - "brightness"
-  - "btop"
-  - "media-controls"
-  - "media-transport"
-  - "media-transport-panel"
-  - "microphone"
-  - "network"
-  - "power-menu"
-  - "power-mode"
-  - "settings"
-  - "settings-panel"
-  - "thunderbird"
-  - "tray"
-  - "volume"
-categories:
-  - label: "Bar"
-    context: bar
-    groups:
-      - "battery"
-      - "bluetooth"
-      - "btop"
-      - "media-controls"
-      - "media-transport"
-      - "media-transport-panel"
-      - "microphone"
-      - "network"
-      - "power-menu"
-      - "settings"
-      - "thunderbird"
-      - "tray"
-      - "volume"
-  - label: "Panels"
-    context: panel
-    opens_from:
-      - "bar-settings"
-      - "bar-network"
-      - "bar-bluetooth"
-      - "bar-battery"
-      - "bar-audio"
-      - "bar-media"
-    groups:
-      - "app-icons"
-      - "battery"
-      - "brightness"
-      - "media-controls"
-      - "media-transport"
-      - "media-transport-panel"
-      - "microphone"
-      - "power-mode"
-      - "settings-panel"
-      - "volume"
+id: bar
+slots:
+  - id: bar-audio
+    group: volume
+    surface: wallpaper
+    state: volumeStateKey
+    size: 28
+  - id: bar-battery
+    group: battery
+    surface: wallpaper
+    state: batteryStateKey
+    size: 36
+  - id: bar-wifi
+    group: wifi
+    surface: wallpaper
+    state: wifiStateKey
+    size: 24
+  - id: bar-bluetooth
+    group: bluetooth
+    surface: wallpaper
+    state: bluetoothStateKey
+    size: 24
+  - id: bar-media
+    group: media
+    surface: wallpaper
+    variant: play
+panels:
+  - id: panel-audio
+    label: Sound panel
+    trigger: { slot: bar-audio, open: audioOpen }
+    elements:
+      - kind: section-header
+        id: panel-audio-output-header
+        text: Output
+      - kind: slider
+        id: panel-audio-output-slider
+        group: volume
+        surface: dark-glass
+        state: volumeStateKey
+        value: volumePercent
+        size: 17
+      - kind: button
+        id: panel-audio-gear
+        group: settings
+        surface: dark-glass
+        variant: default
+        action: openAudioSettings
+      - kind: component
+        id: panel-audio-transport
+        component: AudioTransport
+  - id: panel-audio-settings
+    label: Sound settings
+    trigger: { slot: panel-audio-gear, open: audioSettingsOpen }
+    parent: panel-audio
+    visibleWhen: audioSettingsOpen
+    elements:
+      - kind: switch
+        id: panel-audio-settings-media
+        text: Media
+        value: mediaSwitch
+      - kind: button
+        id: panel-audio-settings-wifi
+        slot: bar-wifi
+        action: openNetworkSettings
+      - kind: disclosure
+        id: panel-audio-settings-advanced
+        text: Advanced
+        elements:
+          - kind: row
+            id: panel-audio-settings-advanced-row
+            group: info
+            surface: dark-glass
+            variant: info-caution
+            text: Diagnostics

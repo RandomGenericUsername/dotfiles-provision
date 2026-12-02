@@ -1695,7 +1695,7 @@
       {{ verify_skins_schema_file }} does not declare a non-empty
       frozen.non_app_targets list. The CSS target set is derived from the app
       list plus the skin class's non-app targets, so the deployed corpus must be
-      dotfiles-assets v1.4.1 or newer (the tag that replaced the hand-written
+      dotfiles-assets v1.5.0 or newer (the tag that replaced the hand-written
       frozen.required_targets with frozen.non_app_targets). Re-run the assets
       playbook against the pinned {{ verify_assets_pinned_tag }} corpus.
   when: not ansible_check_mode
@@ -2189,7 +2189,7 @@
       playbook first
   when: not ansible_check_mode
 
-# ── Icon corpus projection + consumer declarations (BUG-003 class) ───────────
+# ── Icon corpus projection + consumer manifests (BUG-003 class) ─────────────
 # The runtime's wire artifact is DERIVED, never hand-maintained: `icons.json`
 # is exactly `{"schemaVersion": 2, **icons.yaml groups}` serialised with
 # `json.dumps(indent=2, sort_keys=True)` plus a trailing newline (see
@@ -2197,10 +2197,10 @@
 # The deployed platform unit and the rendered current/icons layer must both
 # equal that projection of the deployed corpus; a hand-edited or stale
 # manifest fails naming the platform and corpus tags. The same script also
-# re-validates the composed icon-consumer declarations (ids/groups/surfaces)
-# and the wlogout rendered artifacts. Read-only; check-gated.
+# re-validates the projected consumer manifests (shape, corpus facts, app
+# registry) and the wlogout rendered artifacts. Read-only; check-gated.
 
-- name: Re-validate the composed icon-consumer declarations
+- name: Re-validate the projected icon-consumer manifests
   ansible.builtin.command:
     argv:
       - "{{ ansible_python_interpreter | default('python3') }}"
@@ -2221,15 +2221,16 @@
   failed_when: false
   when: not ansible_check_mode
 
-- name: Assert the composed icon-consumer set is exactly the derived declarations
+- name: Assert the projected icon-consumer set is exactly the derived manifests
   ansible.builtin.assert:
     that:
       - verify_icon_consumers_gate.rc | default(1) == 0
     fail_msg: >-
-      the composed icon-consumer directory {{ verify_icon_consumers_dir }} is
+      the projected icon-consumer directory {{ verify_icon_consumers_dir }} is
       missing, has a different consumer-id set than the installed app tags +
-      the composition list, or a declaration names a group/surface the deployed
-      corpus does not serve. {{ verify_icon_consumers_gate.stderr | default('') }}
+      the composition list, or a manifest names a group/surface/variant the
+      deployed corpus does not serve, or a code name the app registry does not
+      declare. {{ verify_icon_consumers_gate.stderr | default('') }}
   when: not ansible_check_mode
 
 - name: Assert the deployed platform icons.json is the corpus projection
@@ -3062,7 +3063,7 @@
       sheet last (W-2.6): {{ verify_wlogout_appearance_import.stderr | default('') }}.
       Expected the palette import first and `@import url("appearance.css");`
       last, with wallpaper/icons/layout/transitions kept app-owned. The
-      wlogout_config role renders the pinned assets v1.4.1 style.css.tpl; run
+      wlogout_config role renders the pinned assets v1.5.0 style.css.tpl; run
       the wlogout-config playbook (needs assets + runtime-seed first).
   when: not ansible_check_mode
 

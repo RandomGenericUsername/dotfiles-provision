@@ -2389,10 +2389,10 @@ class TestVerifyVars:
         } | {f"{name}.gtk.css.j2" for name in _SKIN_NON_APP_TARGETS}
 
     def test_skins_pin_is_v121_with_the_v0140_contract_and_manifests(self) -> None:
-        """REQ-043: assets v1.4.1 ships five manifests and two class artifacts;
+        """REQ-043: assets v1.5.0 ships five manifests and two class artifacts;
         the accepted contract tag is tracked separately at v0.14.0."""
         data = _vars()
-        assert str(data["verify_assets_pinned_tag"]) == "v1.4.1"
+        assert str(data["verify_assets_pinned_tag"]) == "v1.5.0"
         assert str(data["verify_skins_expected_contract_tag"]) == "v0.14.0"
         assert [str(item) for item in data["verify_skins_manifest_names"]] == [
             "glass",
@@ -3223,18 +3223,13 @@ class TestVerifyVars:
         assert asserts[0].get("when") == "not ansible_check_mode"
 
     def test_icons_samples_include_the_settings_panel_glyphs(self) -> None:
-        """add-ags-settings-panel: the icons gate asserts one known render per
-        new icon group (settings-panel-wifi, volume-low) on top of the
-        pre-existing battery-0 sample, so a runtime render that silently
-        skipped the new groups fails verify rather than only the live UI.
-
-        The list also pins the add-bluetooth-bar-popup group
-        (bluetooth-on/off + the settings-panel bluetooth-signal-full glyph),
-        which verify_icons_samples gained in 969974d6 — the hardcoded copy
-        here must track the role's var exactly or verify's real requirement
-        drifts out of the structural gate. It also pins the panel's own
-        transport group added by finish-audio-panel-redesign
-        (media-transport-panel play/pause)."""
+        """The icons gate asserts one known render per family in the v1.5.0
+        corpus: the bar/panel pairs (battery, volume, microphone), the
+        settings family split (wifi-radio, bluetooth-signal, hyprmod), the
+        network family split (wifi bare/badge, ethernet, wifi-status), the
+        bluetooth bar rune/badge pair and the media panel's filled transport
+        glyphs. The hardcoded copy here must track the role's var exactly or
+        verify's real requirement drifts out of the structural gate."""
         data = _vars()
         samples = [str(s) for s in data["verify_icons_samples"]]
         assert samples == [
@@ -3244,7 +3239,12 @@ class TestVerifyVars:
             "{{ verify_state_current_dir }}/icons/volume-low@dark-glass.svg",
             "{{ verify_state_current_dir }}/icons/microphone-mic-on@wallpaper.svg",
             "{{ verify_state_current_dir }}/icons/settings-panel-wifi.svg",
-            "{{ verify_state_current_dir }}/icons/settings-panel-signal-good.svg",
+            "{{ verify_state_current_dir }}/icons/settings-panel-bluetooth-signal-good.svg",
+            "{{ verify_state_current_dir }}/icons/settings-panel-hyprmod.svg",
+            "{{ verify_state_current_dir }}/icons/wifi-high-default@wallpaper.svg",
+            "{{ verify_state_current_dir }}/icons/settings-panel-wifi-signal-full@dark-glass.svg",
+            "{{ verify_state_current_dir }}/icons/ethernet-connected-default.svg",
+            "{{ verify_state_current_dir }}/icons/wifi-no-internet-default.svg",
             "{{ verify_state_current_dir }}/icons/bluetooth-on@wallpaper.svg",
             "{{ verify_state_current_dir }}/icons/bluetooth-off@wallpaper.svg",
             "{{ verify_state_current_dir }}/icons/bluetooth-on@dark-glass.svg",
@@ -4039,7 +4039,7 @@ class TestVerifySkinPlane:
         output = result.stdout + result.stderr
         assert result.returncode != 0, "a schema without non_app_targets must fail"
         assert "frozen.non_app_targets" in output, output
-        assert "v1.4.1" in output, output
+        assert "v1.5.0" in output, output
 
     def test_skin_plane_rejects_an_extra_target_template(self, tmp_path: Path) -> None:
         """An extra template is not in the derived set, so it must fail."""
@@ -6158,16 +6158,12 @@ def _build_provisioned_layout(
     state_cache_icons = state_home / "dotfiles" / "cache" / "icons" / "def456"
     state_cache_icons.mkdir(parents=True)
     # The samples verify asserts (verify_icons_samples): battery-0 predates the
-    # panel; the settings-panel Wi-Fi and volume-low glyphs prove the new
-    # groups rendered (add-ags-settings-panel); volume-system-low and
-    # microphone-system-mic-on prove the dual-surface system-* copies
-    # (add-system-icon-variants) rendered; system-battery-100 and
-    # settings-panel-signal-good prove the Bluetooth row's glyphs rendered
-    # (bluetooth-row-battery-signal); bluetooth-on/off and the settings-panel
-    # bluetooth-signal-full glyph prove the add-bluetooth-bar-popup group
-    # rendered; the media-transport-panel play/pause pair proves the panel's own
-    # transport group rendered (finish-audio-panel-redesign) — the fixture IS
-    # the machine.
+    # panel; the v1.5.0 family corpus splits network into wifi/ethernet/
+    # wifi-status and settings-panel into settings/wifi/bluetooth/
+    # bluetooth-signal/info/password/hyprmod, so the fixture writes one known
+    # render per family; the bluetooth rune/badge pair and the media panel's
+    # filled transport glyphs prove the style/surface axis — the fixture IS the
+    # machine.
     for sample in (
         "battery-0@wallpaper",
         "battery-100@wallpaper",
@@ -6175,7 +6171,12 @@ def _build_provisioned_layout(
         "volume-low@dark-glass",
         "microphone-mic-on@wallpaper",
         "settings-panel-wifi",
-        "settings-panel-signal-good",
+        "settings-panel-bluetooth-signal-good",
+        "settings-panel-hyprmod",
+        "wifi-high-default@wallpaper",
+        "settings-panel-wifi-signal-full@dark-glass",
+        "ethernet-connected-default",
+        "wifi-no-internet-default",
         "bluetooth-on@wallpaper",
         "bluetooth-off@wallpaper",
         "bluetooth-on@dark-glass",

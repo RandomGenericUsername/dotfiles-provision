@@ -1,0 +1,21 @@
+{
+  "states": [
+    "volumeStateKey",
+    "batteryStateKey",
+    "wifiStateKey",
+    "bluetoothStateKey",
+    "audioOpen",
+    "audioSettingsOpen"
+  ],
+  "values": [
+    "volumePercent",
+    "mediaSwitch"
+  ],
+  "conditions": [
+    "audioSettingsOpen"
+  ],
+  "actions": [
+    "openAudioSettings",
+    "openNetworkSettings"
+  ]
+}

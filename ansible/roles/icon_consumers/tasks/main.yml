@@ -1,17 +1,20 @@
-# icon_consumers role tasks — compose + validate the tool-side declarations.
+# icon_consumers role tasks — compose + validate the per-consumer manifests.
 #
 # Read ORDER (the role placement in bootstrap): assets deployed the corpus,
 # ags_apps_units installed the immutable app tags, then this role composes
 # `<install>/icon-consumers/<id>.yaml` from the tags and the composition list.
-# `verify` re-derives the set and re-validates every composed file read-only.
+# `verify` re-derives the set and re-validates every projected file read-only.
 #
 # The validation lives in `files/icon_rules.py` (one implementation shared with
-# verify): every declared group must exist in `<install>/icon-mappings/icons.yaml`,
-# every category's resolved surface (`surface ?? context default`) must be
-# served by every group in that category, the declaration `surfaces` must equal
-# the union of those resolved surfaces, ids must be unique, and every flat group
-# must be claimed by a category. A failure names the consumer id, group and
-# surface.
+# verify). Every installed app tag that ships `icon-consumer.yaml` at its root
+# is read; a legacy `icon-consumers.yaml` is ignored with a notice. The
+# composition's `manifests_dir/icon-consumers.yaml` supplies the non-AGS
+# script-only consumers (wlogout). The projection is the validated manifest
+# verbatim plus derived `groups`/`surfaces` lists.
+#
+# A failure names the consumer id, slot/panel/element, group and surface. An
+# app that names a code function must ship `consumer-registry.json`; without it
+# the provision fails naming the app.
 #
 # User-scoped: everything lands under the user's install_dir; NO become.
 # Check-mode: the compose command is skipped and its assert is gated.
@@ -42,10 +45,10 @@
     that: icon_consumers_corpus.stat.isreg | default(false)
     fail_msg: >-
       the deployed icon corpus {{ icon_consumers_corpus_file }} is missing —
-      icon-consumer declarations cannot be validated without the group map.
+      icon-consumer manifests cannot be validated without the group map.
       Run the assets playbook first.
 
-- name: Compose and validate icon-consumer declarations from the installed tags and the composition list
+- name: Compose and validate the per-consumer icon manifests
   ansible.builtin.command:
     argv:
       - "{{ ansible_python_interpreter | default('python3') }}"
@@ -65,14 +68,15 @@
   changed_when: "'updated=0' not in icon_consumers_compose.stdout"
   when: not ansible_check_mode
 
-- name: Assert the composed icon-consumer set was written
+- name: Assert the projected icon-consumer set was written
   ansible.builtin.assert:
     that:
       - icon_consumers_compose.rc == 0
       - "'icon-consumers: composed' in icon_consumers_compose.stdout"
     fail_msg: >-
-      composing the icon-consumer declarations failed; every declared group
-      must exist in the deployed corpus and every category's resolved surface
-      must be served by each group. See icon_consumers_compose.stderr for the
-      consumer id, group and surface.
+      composing the icon-consumer manifests failed; every slot/script group
+      must exist in the deployed corpus, every slot surface must be served by
+      its group, and every named code function must be in the app's
+      consumer-registry.json. See icon_consumers_compose.stderr for the
+      consumer id, slot/panel/element, group and surface.
   when: not ansible_check_mode

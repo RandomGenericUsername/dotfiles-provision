@@ -1,4 +1,4 @@
-"""REQ-155: the icon-consumer composition + corpus projection gates.
+"""REQ-155/REQ-156: consumer-manifest projection + corpus projection gates.
 
 Two failure classes are covered here:
 
@@ -6,9 +6,11 @@ Two failure classes are covered here:
   The wire artifact is `{"schemaVersion": 2, **groups}` serialised with
   `json.dumps(indent=2, sort_keys=True)` + a trailing newline (the runtime's
   `domain/icon_corpus.py`), so a hand-edited manifest fails.
-* REQ-152 — a consumer declaration names a group/surface the corpus does not
-  serve, or the composed `<install>/icon-consumers/` directory is stale. The
-  composing role and verify share ONE implementation (`files/icon_rules.py`).
+* REQ-156 — an installed app's authored `icon-consumer.yaml` names a
+  group/surface/variant the corpus does not serve, a code name the app's
+  `consumer-registry.json` does not declare, or the projected directory is
+  stale. The composing role and verify share ONE implementation
+  (`files/icon_rules.py`).
 """
 
 from __future__ import annotations
@@ -37,8 +39,13 @@ _COMPOSITION = (
 _APPS_FILE = _COMPOSITION / "apps.yaml"
 _LIST_FILE = _COMPOSITION / "icon-consumers.yaml"
 _CORPUS = _FIXTURES / "corpus/icons.yaml"
-_APP_DECLARATIONS = {
-    path.stem: path for path in (_FIXTURES / "apps").glob("*.yaml")
+_APP_MANIFESTS = {
+    path.stem: path
+    for path in sorted((_FIXTURES / "apps").glob("*.yaml"))
+}
+_APP_REGISTRIES = {
+    path.name.removesuffix(".registry.json"): path
+    for path in sorted((_FIXTURES / "apps").glob("*.registry.json"))
 }
 _EXPECTED_IDS = [
     "bar",
@@ -59,23 +66,40 @@ def _run(*args: object) -> subprocess.CompletedProcess[str]:
     )
 
 
+def _apps() -> list[dict[str, object]]:
+    return list(yaml.safe_load(_APPS_FILE.read_text(encoding="utf-8"))["apps"])
+
+
+def _unit(install: Path, app: str) -> Path:
+    entry = next(entry for entry in _apps() if entry["app"] == app)
+    return install / "apps" / str(entry["installDir"]) / str(entry["tag"])
+
+
 def _install(tmp_path: Path) -> Path:
     """A synthetic spine: the fixture app tags plus the deployed corpus."""
     install = tmp_path / "install"
-    apps = yaml.safe_load(_APPS_FILE.read_text(encoding="utf-8"))["apps"]
-    for entry in apps:
-        unit = install / "apps" / entry["installDir"] / entry["tag"]
+    for entry in _apps():
+        unit = install / "apps" / str(entry["installDir"]) / str(entry["tag"])
         unit.mkdir(parents=True)
-        declaration = _APP_DECLARATIONS.get(entry["app"])
-        if declaration is not None:
-            shutil.copy(declaration, unit / "icon-consumers.yaml")
+        app_id = str(entry["app"])
+        manifest = _APP_MANIFESTS.get(app_id)
+        if manifest is not None:
+            shutil.copy(manifest, unit / "icon-consumer.yaml")
+        registry = _APP_REGISTRIES.get(app_id)
+        if registry is not None:
+            shutil.copy(registry, unit / "consumer-registry.json")
     corpus_dir = install / "icon-mappings"
     corpus_dir.mkdir(parents=True)
     shutil.copy(_CORPUS, corpus_dir / "icons.yaml")
     return install
 
 
-def _compose(install: Path, *, output: Path | None = None) -> subprocess.CompletedProcess[str]:
+def _compose(
+    install: Path,
+    *,
+    output: Path | None = None,
+    list_file: Path | None = None,
+) -> subprocess.CompletedProcess[str]:
     return _run(
         "compose",
         "--install-dir",
@@ -83,7 +107,7 @@ def _compose(install: Path, *, output: Path | None = None) -> subprocess.Complet
         "--apps-file",
         _APPS_FILE,
         "--list-file",
-        _LIST_FILE,
+        list_file or _LIST_FILE,
         "--output-dir",
         output or install / "icon-consumers",
         "--corpus-file",
@@ -91,7 +115,12 @@ def _compose(install: Path, *, output: Path | None = None) -> subprocess.Complet
     )
 
 
-def _check(install: Path, *, output: Path | None = None) -> subprocess.CompletedProcess[str]:
+def _check(
+    install: Path,
+    *,
+    output: Path | None = None,
+    list_file: Path | None = None,
+) -> subprocess.CompletedProcess[str]:
     return _run(
         "check-consumers",
         "--install-dir",
@@ -99,7 +128,7 @@ def _check(install: Path, *, output: Path | None = None) -> subprocess.Completed
         "--apps-file",
         _APPS_FILE,
         "--list-file",
-        _LIST_FILE,
+        list_file or _LIST_FILE,
         "--output-dir",
         output or install / "icon-consumers",
         "--corpus-file",
@@ -109,7 +138,9 @@ def _check(install: Path, *, output: Path | None = None) -> subprocess.Completed
 
 def _projection_bytes(corpus_path: Path = _CORPUS) -> bytes:
     corpus = yaml.safe_load(corpus_path.read_text(encoding="utf-8"))
-    return (json.dumps({"schemaVersion": 2, **corpus}, indent=2, sort_keys=True) + "\n").encode()
+    return (
+        json.dumps({"schemaVersion": 2, **corpus}, indent=2, sort_keys=True) + "\n"
+    ).encode()
 
 
 def _write_platform_manifest(install: Path) -> Path:
@@ -124,7 +155,7 @@ def _write_platform_manifest(install: Path) -> Path:
 
 
 class TestCompose:
-    def test_writes_one_file_per_declaration(self, tmp_path: Path) -> None:
+    def test_writes_one_projection_per_consumer(self, tmp_path: Path) -> None:
         install = _install(tmp_path)
         result = _compose(install)
         assert result.returncode == 0, result.stdout + result.stderr
@@ -135,12 +166,35 @@ class TestCompose:
         )
         assert bar["version"] == 1
         assert bar["id"] == "bar"
-        assert "battery" in bar["groups"]
+        assert bar["slots"][0]["id"] == "bar-audio"
+        assert bar["groups"] == sorted(
+            {
+                "battery",
+                "bluetooth",
+                "info",
+                "media",
+                "settings",
+                "volume",
+                "wifi",
+            }
+        )
+        assert bar["surfaces"] == ["dark-glass", "wallpaper"]
         wlogout = yaml.safe_load(
             (install / "icon-consumers/wlogout.yaml").read_text(encoding="utf-8")
         )
         assert wlogout["id"] == "wlogout"
-        assert wlogout["categories"][0]["surface"] == "wallpaper"
+        assert wlogout["slots"] == []
+        assert wlogout["panels"] == []
+        assert wlogout["groups"] == ["wlogout"]
+        assert wlogout["surfaces"] == []
+        assert [script["variant"] for script in wlogout["scripts"]] == [
+            "hibernate",
+            "lock",
+            "logout",
+            "reboot",
+            "shutdown",
+            "suspend",
+        ]
 
     def test_is_idempotent(self, tmp_path: Path) -> None:
         install = _install(tmp_path)
@@ -160,14 +214,31 @@ class TestCompose:
         assert result.returncode == 0, result.stdout + result.stderr
         assert not stale.exists()
 
+    def test_derives_a_new_consumer_without_a_hand_list(self, tmp_path: Path) -> None:
+        install = _install(tmp_path)
+        icme = _unit(install, "icme")
+        icme.mkdir(parents=True, exist_ok=True)
+        (icme / "icon-consumer.yaml").write_text(
+            "version: 1\n"
+            "id: icme\n"
+            "slots:\n"
+            "  - {id: icme-color, group: ui, surface: solid, variant: color}\n"
+            "panels: []\n",
+            encoding="utf-8",
+        )
+        result = _compose(install)
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert (install / "icon-consumers/icme.yaml").is_file()
+        assert "icme" in result.stdout
+
 
 class TestConsumersGate:
-    def test_passes_for_the_composed_directory(self, tmp_path: Path) -> None:
+    def test_passes_for_the_projected_directory(self, tmp_path: Path) -> None:
         install = _install(tmp_path)
         assert _compose(install).returncode == 0
         result = _check(install)
         assert result.returncode == 0, result.stdout + result.stderr
-        assert "PASS 6 consumer(s)" in result.stdout
+        assert "PASS 6 consumer manifest(s)" in result.stdout
 
     def test_rejects_an_extra_consumer_file(self, tmp_path: Path) -> None:
         install = _install(tmp_path)
@@ -185,125 +256,259 @@ class TestConsumersGate:
         assert result.returncode == 1
         assert "missing=['bar.yaml']" in result.stderr
 
-    def test_rejects_stale_composed_content(self, tmp_path: Path) -> None:
+    def test_rejects_stale_projection_content(self, tmp_path: Path) -> None:
         install = _install(tmp_path)
         assert _compose(install).returncode == 0
         path = install / "icon-consumers/bar.yaml"
         data = yaml.safe_load(path.read_text(encoding="utf-8"))
-        data["categories"][0]["groups"].pop()
-        path.write_text(yaml.safe_dump(data, sort_keys=False))
+        data["slots"][0]["state"] = "tamperedStateKey"
+        path.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
         result = _check(install)
         assert result.returncode == 1
-        assert "does not match the declaration" in result.stderr
+        assert "does not match the manifest" in result.stderr
 
-    def test_rejects_a_missing_composed_directory(self, tmp_path: Path) -> None:
+    def test_rejects_stale_derived_references(self, tmp_path: Path) -> None:
+        install = _install(tmp_path)
+        assert _compose(install).returncode == 0
+        path = install / "icon-consumers/bar.yaml"
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+        data["groups"] = ["not-the-derived-set"]
+        path.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
+        result = _check(install)
+        assert result.returncode == 1
+        assert "stale derived references" in result.stderr
+
+    def test_rejects_a_missing_projected_directory(self, tmp_path: Path) -> None:
         install = _install(tmp_path)
         result = _check(install)
         assert result.returncode == 1
         assert "is missing" in result.stderr
 
 
-class TestDeclarationValidation:
+# ── manifest + registry validation ──────────────────────────────────────────
+
+
+class TestManifestValidation:
     def _mutate_app(self, install: Path, app: str, mutate) -> None:
-        entry = next(
-            entry
-            for entry in yaml.safe_load(_APPS_FILE.read_text(encoding="utf-8"))["apps"]
-            if entry["app"] == app
-        )
-        path = (
-            install
-            / "apps"
-            / entry["installDir"]
-            / entry["tag"]
-            / "icon-consumers.yaml"
-        )
+        path = _unit(install, app) / "icon-consumer.yaml"
         data = yaml.safe_load(path.read_text(encoding="utf-8"))
         mutate(data)
         path.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
 
-    def test_dangling_group_names_consumer_group_and_surface(self, tmp_path: Path) -> None:
+    def test_dangling_group_names_consumer_slot_and_group(self, tmp_path: Path) -> None:
         install = _install(tmp_path)
 
         def add_missing(data: dict) -> None:
-            data["groups"].append("no-such-group")
-            data["categories"][0]["groups"].append("no-such-group")
+            data["slots"][2]["group"] = "no-such-group"
 
         self._mutate_app(install, "bar", add_missing)
         result = _compose(install)
         assert result.returncode == 1
         message = result.stderr
         assert "consumer 'bar'" in message
+        assert "slot 'bar-wifi'" in message
         assert "no-such-group" in message
         assert "not in the corpus" in message
 
-    def test_group_must_serve_the_category_surface(self, tmp_path: Path) -> None:
+    def test_wrong_surface_names_the_group_and_served_surfaces(
+        self, tmp_path: Path
+    ) -> None:
         install = _install(tmp_path)
 
-        def claim_dark_glass(data: dict) -> None:
-            data["surfaces"] = ["wallpaper", "dark-glass"]
-            data["groups"].append("wlogout")
-            data["categories"].append(
-                {
-                    "label": "Wrong surface",
-                    "context": "window",
-                    "groups": ["wlogout"],
-                }
-            )
+        def wrong_surface(data: dict) -> None:
+            data["slots"][1]["surface"] = "solid"
 
-        self._mutate_app(install, "bar", claim_dark_glass)
+        self._mutate_app(install, "bar", wrong_surface)
         result = _compose(install)
         assert result.returncode == 1
         message = result.stderr
         assert "consumer 'bar'" in message
-        assert "'wlogout'" in message
-        assert "dark-glass" in message
-        assert "does not serve surface" in message
+        assert "battery" in message
+        assert "solid" in message
+        assert "does not serve" in message or "but the group serves" in message
 
-    def test_declared_surfaces_must_equal_the_category_union(self, tmp_path: Path) -> None:
+    def test_a_style_must_be_declared_by_the_group(self, tmp_path: Path) -> None:
         install = _install(tmp_path)
 
-        def drop_surface(data: dict) -> None:
-            data["surfaces"].remove("dark-glass")
+        def bad_style(data: dict) -> None:
+            data["slots"][3]["style"] = "no-such-style"
 
-        self._mutate_app(install, "bar", drop_surface)
+        self._mutate_app(install, "bar", bad_style)
         result = _compose(install)
         assert result.returncode == 1
-        assert "declared surfaces" in result.stderr
-        assert "must equal the union" in result.stderr
+        assert "consumer 'bar'" in result.stderr
+        assert "no-such-style" in result.stderr
 
-    def test_a_flat_group_must_be_claimed_by_a_category(self, tmp_path: Path) -> None:
+    def test_missing_registry_fails_naming_the_consumer(self, tmp_path: Path) -> None:
+        install = _install(tmp_path)
+        (_unit(install, "bar") / "consumer-registry.json").unlink()
+        result = _compose(install)
+        assert result.returncode == 1
+        assert "consumer 'bar'" in result.stderr
+        assert "no consumer-registry.json" in result.stderr
+
+    def test_an_unregistered_code_name_fails(self, tmp_path: Path) -> None:
         install = _install(tmp_path)
 
-        def unclaimed(data: dict) -> None:
-            data["groups"].append("email-client")
+        def rename(data: dict) -> None:
+            data["panels"][0]["elements"][2]["action"] = "openNoSuchSettings"
 
-        self._mutate_app(install, "bar", unclaimed)
+        self._mutate_app(install, "bar", rename)
         result = _compose(install)
         assert result.returncode == 1
-        assert "no category paints them" in result.stderr
-        assert "email-client" in result.stderr
+        assert "openNoSuchSettings" in result.stderr
+        assert "consumer-registry.json" in result.stderr
+        assert "does not declare" in result.stderr
 
-    def test_duplicate_consumer_id_is_refused(self, tmp_path: Path) -> None:
+    def test_missing_script_variant_fails(self, tmp_path: Path) -> None:
         install = _install(tmp_path)
         list_data = yaml.safe_load(_LIST_FILE.read_text(encoding="utf-8"))
-        list_data["consumers"].append(dict(list_data["consumers"][0]))
-        duplicate = tmp_path / "icon-consumers.yaml"
-        duplicate.write_text(yaml.safe_dump(list_data, sort_keys=False), encoding="utf-8")
-        result = _run(
-            "compose",
-            "--install-dir",
-            install,
-            "--apps-file",
-            _APPS_FILE,
-            "--list-file",
-            duplicate,
-            "--output-dir",
-            install / "icon-consumers",
-            "--corpus-file",
-            install / "icon-mappings/icons.yaml",
-        )
+        list_data["consumers"][0]["scripts"][0]["variant"] = "no-such-variant"
+        list_file = tmp_path / "icon-consumers.yaml"
+        list_file.write_text(yaml.safe_dump(list_data, sort_keys=False), encoding="utf-8")
+        result = _compose(install, list_file=list_file)
         assert result.returncode == 1
-        assert "consumer id 'wlogout' is declared twice" in result.stderr
+        assert "consumer 'wlogout'" in result.stderr
+        assert "no-such-variant" in result.stderr
+        assert "does not draw" in result.stderr
+
+    def test_non_ags_consumer_cannot_declare_panels(self, tmp_path: Path) -> None:
+        install = _install(tmp_path)
+        list_data = yaml.safe_load(_LIST_FILE.read_text(encoding="utf-8"))
+        list_data["consumers"][0]["panels"] = [
+            {"id": "p", "label": "P", "trigger": {"slot": "s", "open": "o"}, "elements": []}
+        ]
+        list_file = tmp_path / "icon-consumers.yaml"
+        list_file.write_text(yaml.safe_dump(list_data, sort_keys=False), encoding="utf-8")
+        result = _compose(install, list_file=list_file)
+        assert result.returncode == 1
+        assert "non-AGS consumer" in result.stderr
+        assert "no slots/panels" in result.stderr
+
+    def test_duplicate_ids_are_refused(self, tmp_path: Path) -> None:
+        install = _install(tmp_path)
+
+        def duplicate(data: dict) -> None:
+            data["panels"][0]["elements"].append(
+                {"kind": "button", "id": "bar-audio", "text": "dup"}
+            )
+
+        self._mutate_app(install, "bar", duplicate)
+        result = _compose(install)
+        assert result.returncode == 1
+        assert "declared more than once" in result.stderr
+        assert "bar-audio" in result.stderr
+
+    def test_trigger_must_resolve(self, tmp_path: Path) -> None:
+        install = _install(tmp_path)
+
+        def bad_trigger(data: dict) -> None:
+            data["panels"][0]["trigger"]["slot"] = "no-such-slot"
+
+        self._mutate_app(install, "bar", bad_trigger)
+        result = _compose(install)
+        assert result.returncode == 1
+        assert "trigger names" in result.stderr
+        assert "no-such-slot" in result.stderr
+
+    def test_panel_parent_must_resolve(self, tmp_path: Path) -> None:
+        install = _install(tmp_path)
+
+        def bad_parent(data: dict) -> None:
+            data["panels"][1]["parent"] = "no-such-panel"
+
+        self._mutate_app(install, "bar", bad_parent)
+        result = _compose(install)
+        assert result.returncode == 1
+        assert "parent" in result.stderr
+        assert "no-such-panel" in result.stderr
+
+    def test_a_slot_needs_exactly_one_of_state_or_variant(self, tmp_path: Path) -> None:
+        install = _install(tmp_path)
+
+        def both(data: dict) -> None:
+            data["slots"][0]["variant"] = "max"
+
+        self._mutate_app(install, "bar", both)
+        result = _compose(install)
+        assert result.returncode == 1
+        assert "exactly one of 'state'" in result.stderr
+
+    def test_unknown_keys_are_refused(self, tmp_path: Path) -> None:
+        install = _install(tmp_path)
+
+        def unknown(data: dict) -> None:
+            data["categories"] = []
+
+        self._mutate_app(install, "bar", unknown)
+        result = _compose(install)
+        assert result.returncode == 1
+        assert "unknown key" in result.stderr
+        assert "categories" in result.stderr
+
+    def test_malformed_manifest_fails_naming_the_path(self, tmp_path: Path) -> None:
+        install = _install(tmp_path)
+        path = _unit(install, "bar") / "icon-consumer.yaml"
+        path.write_text("version: [unterminated\n", encoding="utf-8")
+        result = _compose(install)
+        assert result.returncode == 1
+        assert "cannot parse" in result.stderr
+        assert "icon-consumer.yaml" in result.stderr
+
+    def test_manifest_id_must_equal_the_app_id(self, tmp_path: Path) -> None:
+        install = _install(tmp_path)
+
+        def rename(data: dict) -> None:
+            data["id"] = "not-bar"
+
+        self._mutate_app(install, "bar", rename)
+        result = _compose(install)
+        assert result.returncode == 1
+        assert "does not equal the app id 'bar'" in result.stderr
+
+    def test_duplicate_consumer_id_across_sources_is_refused(
+        self, tmp_path: Path
+    ) -> None:
+        install = _install(tmp_path)
+        list_data = yaml.safe_load(_LIST_FILE.read_text(encoding="utf-8"))
+        list_data["consumers"].append({"id": "bar"})
+        list_file = tmp_path / "icon-consumers.yaml"
+        list_file.write_text(yaml.safe_dump(list_data, sort_keys=False), encoding="utf-8")
+        result = _compose(install, list_file=list_file)
+        assert result.returncode == 1
+        assert "consumer id 'bar' is declared twice" in result.stderr
+
+
+class TestLegacyDeclarations:
+    def test_a_legacy_file_is_ignored_with_a_notice(self, tmp_path: Path) -> None:
+        install = _install(tmp_path)
+        legacy = _unit(install, "bar") / "icon-consumers.yaml"
+        legacy.write_text(
+            "version: 1\nid: bar\nsurfaces: [wallpaper]\ngroups: [battery]\n"
+            "categories:\n  - {label: x, context: bar, groups: [battery]}\n",
+            encoding="utf-8",
+        )
+        result = _compose(install)
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert "retired icon-consumers.yaml" in result.stdout
+        assert "ignored" in result.stdout
+        assert (install / "icon-consumers/bar.yaml").is_file()
+
+    def test_a_legacy_only_app_contributes_no_consumer(self, tmp_path: Path) -> None:
+        install = _install(tmp_path)
+        unit = _unit(install, "bar")
+        (unit / "icon-consumer.yaml").unlink()
+        (unit / "consumer-registry.json").unlink()
+        (unit / "icon-consumers.yaml").write_text(
+            "version: 1\nid: bar\nsurfaces: [wallpaper]\ngroups: [battery]\n"
+            "categories:\n  - {label: x, context: bar, groups: [battery]}\n",
+            encoding="utf-8",
+        )
+        result = _compose(install)
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert "ignored" in result.stdout
+        assert not (install / "icon-consumers/bar.yaml").exists()
+        assert "bar" not in result.stdout.split(": ")[-1]
 
 
 # ── corpus projection ───────────────────────────────────────────────────────
@@ -321,7 +526,7 @@ def _check_projection(
         "--platform-tag",
         "v1.8.2",
         "--corpus-tag",
-        "v1.4.1",
+        "v1.5.0",
     ]
     if current is not None:
         args.extend(["--current-icons-dir", current])
@@ -345,7 +550,7 @@ class TestProjection:
         result = _check_projection(install, manifest)
         assert result.returncode == 1
         assert "ags-platform v1.8.2" in result.stderr
-        assert "dotfiles-assets v1.4.1" in result.stderr
+        assert "dotfiles-assets v1.5.0" in result.stderr
         assert "not the projection" in result.stderr
 
     def test_current_icons_manifest_must_match_when_the_layer_exists(
@@ -386,7 +591,7 @@ class TestWlogoutRenderGate:
             "--icons-dir",
             icons,
             "--corpus-tag",
-            "v1.4.1",
+            "v1.5.0",
         )
         assert result.returncode == 0, result.stdout + result.stderr
         assert f"PASS ({len(outputs)} output(s)" in result.stdout
@@ -406,11 +611,11 @@ class TestWlogoutRenderGate:
             "--icons-dir",
             icons,
             "--corpus-tag",
-            "v1.4.1",
+            "v1.5.0",
         )
         assert result.returncode == 1
         assert "lock.svg" in result.stderr
-        assert "dotfiles-assets v1.4.1" in result.stderr
+        assert "dotfiles-assets v1.5.0" in result.stderr
 
 
 # ── role / verify wiring ────────────────────────────────────────────────────
@@ -430,7 +635,11 @@ class TestRoleWiring:
         assert any("Assert install_dir seam" in name for name in names)
         assert any("Assert manifests_dir seam" in name for name in names)
         compose = next(
-            task for task in tasks if "Compose and validate icon-consumer" in str(task.get("name"))
+            task
+            for task in tasks
+            if "Compose and validate the per-consumer icon manifests" in str(
+                task.get("name")
+            )
         )
         argv = compose["ansible.builtin.command"]["argv"]
         assert compose.get("when") == "not ansible_check_mode"
@@ -453,7 +662,7 @@ class TestRoleWiring:
         tasks = _tasks(_VERIFY_ROLE / "tasks/main.yml")
         by_name = {str(task.get("name")): task for task in tasks}
         for name in (
-            "Re-validate the composed icon-consumer declarations",
+            "Re-validate the projected icon-consumer manifests",
             "Assert the deployed platform icons.json is the corpus projection",
             "Assert every wlogout group variant output was rendered into current/icons",
         ):
@@ -482,6 +691,7 @@ class TestRoleWiring:
         assert first.returncode == 0, first.stdout + first.stderr
         assert "changed=1" in first.stdout
         assert (install / "icon-consumers/wlogout.yaml").is_file()
+        assert (install / "icon-consumers/bar.yaml").is_file()
         second = subprocess.run(command, capture_output=True, text=True, env=env, timeout=180)
         assert second.returncode == 0, second.stdout + second.stderr
         assert "changed=0" in second.stdout
@@ -491,8 +701,8 @@ class TestVerifyTasksExecute:
     """The verify task wiring, not just the script: argv + fail messages."""
 
     _NAMES = (
-        "Re-validate the composed icon-consumer declarations",
-        "Assert the composed icon-consumer set is exactly the derived declarations",
+        "Re-validate the projected icon-consumer manifests",
+        "Assert the projected icon-consumer set is exactly the derived manifests",
         "Assert the deployed platform icons.json is the corpus projection",
         "Assert the platform and live icons manifests match the corpus",
         "Assert every wlogout group variant output was rendered into current/icons",
@@ -526,7 +736,7 @@ class TestVerifyTasksExecute:
                             ),
                             "verify_ags_platform_unit_dir": str(unit),
                             "verify_ags_platform_version": "v1.8.2",
-                            "verify_assets_pinned_tag": "v1.4.1",
+                            "verify_assets_pinned_tag": "v1.5.0",
                             "verify_icons_dir": str(icons),
                             "ansible_python_interpreter": sys.executable,
                         },
@@ -569,7 +779,7 @@ class TestVerifyTasksExecute:
             (icons / variant["output"]).write_text("<svg/>")
         return install, manifest, icons
 
-    def test_verify_icon_tasks_pass_on_the_composed_spine(self, tmp_path: Path) -> None:
+    def test_verify_icon_tasks_pass_on_the_projected_spine(self, tmp_path: Path) -> None:
         install, _, icons = self._prepare(tmp_path)
         result = self._run(tmp_path, install, icons)
         assert result.returncode == 0, result.stdout + result.stderr
@@ -582,5 +792,4 @@ class TestVerifyTasksExecute:
         assert result.returncode != 0
         output = result.stdout + result.stderr
         assert "ags-platform v1.8.2" in output
-        assert "dotfiles-assets v1.4.1" in output
-
+        assert "dotfiles-assets v1.5.0" in output

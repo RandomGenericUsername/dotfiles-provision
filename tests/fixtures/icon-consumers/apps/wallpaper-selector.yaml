@@ -1,24 +1,11 @@
-# The wallpaper-selector icon-usage declaration (spine AD-16/AD-21; platform v1.8.2).
-#
-# One declaration per consumer, read by the platform with
-# `readIconConsumerDeclaration` and linted against the corpus at provision time.
-# Group-level by design: the contract has no variant list, so a variant the group
-# does not carry is a source-level symbolic fallback, not a declaration fact.
-#
-# `ui` serves exactly one surface — `solid` (the corpus declares
-# `ui.surface: solid`) — and the overlay resolves its one glyph on it
-# (`runtimeResolveVariant("ui", "solid", "search")`, the magnifier). `window` is
-# the truthful slot for where that glyph is painted, and it is NOT the context's
-# default (`window` defaults to `dark-glass`), so the surface is explicit.
+# Wallpaper-selector consumer manifest. Its one glyph lives on the `ui`
+# group's solid surface.
 version: 1
 id: wallpaper-selector
-surfaces:
-  - solid
-groups:
-  - ui
-categories:
-  - label: Selector window
-    context: window
+slots:
+  - id: wallpaper-selector-search
+    group: ui
     surface: solid
-    groups:
-      - ui
+    variant: search
+
+panels: []
