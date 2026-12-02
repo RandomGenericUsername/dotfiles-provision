@@ -3265,6 +3265,10 @@ class TestVerifyVars:
         unit = [str(f) for f in data["verify_ags_platform_unit_files"]]
         assert "{{ verify_ags_platform_unit_dir }}/adapters/event-bus.ts" in unit
         assert "{{ verify_ags_platform_unit_dir }}/ports/event-client.ts" in unit
+        # REQ-157: bar v0.8.0 and the four app releases import the consumer
+        # manifest reader, which first ships in ags-platform v1.9.0. Gate the
+        # port file so a v1.8.2 unit cannot pass verify while the import fails.
+        assert "{{ verify_ags_platform_unit_dir }}/ports/consumer-manifest.ts" in unit
         skeletons = [str(f) for f in data["verify_compositor_skeleton_files"]]
         assert not any("/platform/" in f for f in skeletons), (
             "the platform is external (AD-17); verify must not mirror it per file"
@@ -3653,7 +3657,7 @@ class TestVerifyAgsPinMirror:
         verify_vars = _vars()
         platform_vars = _sibling_vars("ags_platform")
         assert verify_vars["verify_ags_platform_version"] == platform_vars["ags_platform_version"]
-        assert platform_vars["ags_platform_version"] == "v1.8.2"
+        assert platform_vars["ags_platform_version"] == "v1.9.0"
 
 
 class TestVerifyRuntimePinMirror:
@@ -6222,7 +6226,7 @@ def _build_provisioned_layout(
     # installed by the ags_platform role as ONE versioned unit, NOT mirrored
     # per file under config/ags. The fixture mirrors verify_ags_platform_unit_dir
     # / _pin_file / _shortcut so the criterion asserts have something to pass on.
-    unit = install / "ags-platform" / "v1.8.2"
+    unit = install / "ags-platform" / "v1.9.0"
     (unit / "ports").mkdir(parents=True, exist_ok=True)
     (unit / "adapters").mkdir(parents=True, exist_ok=True)
     (unit / "package.json").write_text("{}")
@@ -6231,10 +6235,11 @@ def _build_provisioned_layout(
     (unit / "ports" / "event-client.ts").write_text("")
     (unit / "ports" / "icon-source.ts").write_text("")
     (unit / "ports" / "reactive.ts").write_text("")
+    (unit / "ports" / "consumer-manifest.ts").write_text("")
     (unit / "adapters" / "event-bus.ts").write_text("")
     (unit / "adapters" / "icon-registry.ts").write_text("")
     (unit / "adapters" / "astal.ts").write_text("")
-    (install / "ags-platform" / "pinned").write_text("v1.8.2\n")
+    (install / "ags-platform" / "pinned").write_text("v1.9.0\n")
     # The final all-standalone AGS topology (AD-31/AD-37): every app is its
     # own immutable tag under <install>/apps/<installDir>/<tag>, resolving the
     # ONE shared apps/node_modules/ags-platform shortcut. ags_apps_units owns

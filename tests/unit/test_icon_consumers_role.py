@@ -144,7 +144,7 @@ def _projection_bytes(corpus_path: Path = _CORPUS) -> bytes:
 
 
 def _write_platform_manifest(install: Path) -> Path:
-    unit = install / "ags-platform" / "v1.8.2"
+    unit = install / "ags-platform" / "v1.9.0"
     unit.mkdir(parents=True)
     manifest = unit / "icons.json"
     manifest.write_bytes(_projection_bytes())
@@ -524,7 +524,7 @@ def _check_projection(
         "--platform-manifest",
         manifest,
         "--platform-tag",
-        "v1.8.2",
+        "v1.9.0",
         "--corpus-tag",
         "v1.5.0",
     ]
@@ -549,7 +549,7 @@ class TestProjection:
         manifest.write_bytes(b'{"schemaVersion": 2}\n')
         result = _check_projection(install, manifest)
         assert result.returncode == 1
-        assert "ags-platform v1.8.2" in result.stderr
+        assert "ags-platform v1.9.0" in result.stderr
         assert "dotfiles-assets v1.5.0" in result.stderr
         assert "not the projection" in result.stderr
 
@@ -716,7 +716,7 @@ class TestVerifyTasksExecute:
         tasks = _tasks(_VERIFY_ROLE / "tasks/main.yml")
         selected = [task for task in tasks if task.get("name") in self._NAMES]
         assert len(selected) == len(self._NAMES)
-        unit = install / "ags-platform" / "v1.8.2"
+        unit = install / "ags-platform" / "v1.9.0"
         playbook = tmp_path / "verify-icons.yml"
         playbook.write_text(
             yaml.safe_dump(
@@ -735,7 +735,7 @@ class TestVerifyTasksExecute:
                                 install / "icon-mappings/icons.yaml"
                             ),
                             "verify_ags_platform_unit_dir": str(unit),
-                            "verify_ags_platform_version": "v1.8.2",
+                            "verify_ags_platform_version": "v1.9.0",
                             "verify_assets_pinned_tag": "v1.5.0",
                             "verify_icons_dir": str(icons),
                             "ansible_python_interpreter": sys.executable,
@@ -768,7 +768,7 @@ class TestVerifyTasksExecute:
         install = _install(tmp_path)
         assert _compose(install).returncode == 0
         corpus = yaml.safe_load(_CORPUS.read_text(encoding="utf-8"))
-        unit = install / "ags-platform" / "v1.8.2"
+        unit = install / "ags-platform" / "v1.9.0"
         unit.mkdir(parents=True)
         manifest = unit / "icons.json"
         manifest.write_bytes(_projection_bytes())
@@ -791,5 +791,5 @@ class TestVerifyTasksExecute:
         result = self._run(tmp_path, install, icons)
         assert result.returncode != 0
         output = result.stdout + result.stderr
-        assert "ags-platform v1.8.2" in output
+        assert "ags-platform v1.9.0" in output
         assert "dotfiles-assets v1.5.0" in output

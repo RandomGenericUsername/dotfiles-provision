@@ -1,3 +1,22 @@
+## 0.1.125
+
+Mirror `ags-platform v1.9.0` and the consumer-manifest app generation.
+
+Pin-only release. Bar `v0.8.0` and the four app releases import
+`ags-platform/ports/consumer-manifest`, which first exists in `v1.9.0`; the
+engine's static platform mirror was still `v1.8.2`, so a provisioned bar would
+fail its import.
+
+- `ags_platform_version` and `verify_ags_platform_version` move to `v1.9.0`.
+- The fixture generation moves to bar `v0.8.0`, notifications `v0.5.4`,
+  capture `v0.8.0`, clipboard `v0.7.6`, wallpaper-selector `v0.7.0`,
+  icme `v0.17.0` (btop-theme-studio stays `v0.5.2`); assets stays `v1.5.0`.
+- `verify` gates the `ports/consumer-manifest.ts` unit file, so a v1.8.2 unit
+  cannot pass while the app import fails.
+- `ags-platform v1.9.0` vendors the `dotfiles-assets v1.5.0` projection
+  (schemaVersion 2, 27 groups), so the corpus projection gate now matches the
+  v1.5.0 corpus instead of the v1.4.1 bytes.
+
 ## 0.1.124
 
 Compose and validate the per-consumer icon manifests; derive the bench projection.
