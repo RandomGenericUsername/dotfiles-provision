@@ -2,7 +2,7 @@
 id: REQ-159
 title: "Mirror itr v0.6.0 (opacity placeholder verb)"
 kind: requirement
-status: in-progress
+status: done
 lane: 2 — bounded correction
 links:
   openspec: none
@@ -28,6 +28,27 @@ unchanged.
 
 ## Acceptance
 
-- [ ] itr fixture pin `v0.6.0`; contract token stays `0.2.0`.
-- [ ] Targeted tests + gates green.
-- [ ] Annotated `v0.1.127`.
+- [x] itr fixture pin `v0.6.0`; contract token stays `0.2.0`.
+- [x] Targeted tests + gates green.
+- [x] Annotated `v0.1.127`.
+
+## Release evidence
+
+```text
+make gates-pin -> EXIT=0
+  pin-audit: PASS (assets=v1.5.0, contracts=v0.14.0, platform=v1.9.0,
+                    apps=7, skins=5, targets=derived, artifacts=2)
+  ruff: All checks passed!
+  ci-gates-parity: PASS
+make release-preflight TAG=v0.1.127 (on main) -> PASS (12 checks)
+pytest test_cli_tools_role -> 53 passed
+pytest test_verify_role::TestVerifyVars -> 48 passed
+git tag -n1 v0.1.127 ->
+  v0.1.127  dotfiles-provision v0.1.127: mirror itr v0.6.0
+tag object bfed07940eda80b701dc46bc32a7abe21f65c331 ->
+  commit 0e0623914edb4c9453fb4b953775f29423b02069
+```
+
+Composition pin: `dotfiles/provisioning/installer.pin: v0.1.127`.
+CLI pins: itr `v0.6.0`; weg `v0.2.0`, tpr `v0.4.0`, runtime `v0.4.1`
+unchanged. itr contract token remains `0.2.0`.
