@@ -2,7 +2,7 @@
 id: BUG-013
 title: "verify hand-lists icon group dirs and fails on the v1.5.0 media merge"
 kind: bug
-status: in-progress
+status: done
 severity: high
 links:
   openspec: none
@@ -44,8 +44,33 @@ count raised instead of asserting.
 
 ## Acceptance
 
-- [ ] No icon group dirs in `verify_asset_dirs`; derived check covers all
+- [x] No icon group dirs in `verify_asset_dirs`; derived check covers all
       corpus groups and names a missing one.
-- [ ] Type assert is loop-based and reports the path.
-- [ ] Targeted tests + gates green.
-- [ ] Annotated `v0.1.126`; install pin reported.
+- [x] Type assert is loop-based and reports the path.
+- [x] Targeted tests + gates green.
+- [x] Annotated `v0.1.126`; install pin reported.
+
+## Release evidence
+
+```text
+make gates-pin -> EXIT=0
+  pin-audit: PASS (assets=v1.5.0, contracts=v0.14.0, platform=v1.9.0,
+                    apps=7, skins=5, targets=derived, artifacts=2)
+  ruff: All checks passed!
+  ci-gates-parity: PASS
+make release-preflight TAG=v0.1.126 (on main) -> PASS (12 checks)
+pytest TestVerifyVars + TestVerifyAssetsSchemaWindow +
+       TestVerifyAssetOutcomeTasks -> 61 passed
+pytest TestVerifyTasks + TestVerifyPlaybook -> 45 passed
+pytest TestVerifyAssetOutcomeTasks -> 7 passed
+  (incl. a REAL ansible run over the full 27-group v1.5.0 corpus)
+pytest TestVerifyTasks::test_no_absolute_paths_hardcoded -> passed
+pytest test_icon_consumers_role -> 38 passed
+git tag -n1 v0.1.126 ->
+  v0.1.126  dotfiles-provision v0.1.126: derive verify icon-group dirs from the deployed corpus
+tag object 51233798a9fee6efd4ed2a9f4af3c40a3283b632 ->
+  commit 67597e3fab4e62cb66fd326bc7a2dffd0d4ac006
+```
+
+Composition pin: `dotfiles/provisioning/installer.pin: v0.1.126`.
+Platform/assets mirrors unchanged at `v1.9.0` / `v1.5.0`.
