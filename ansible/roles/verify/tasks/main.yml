@@ -1423,14 +1423,50 @@
 - name: Assert assets deployed with correct types
   ansible.builtin.assert:
     that:
-      - verify_asset_checks.results | selectattr('stat.isdir') | list | length == verify_asset_dirs | length
-      - verify_asset_checks.results | selectattr('stat.isreg') | list | length == verify_asset_files | length
+      - >-
+        ((item.item in verify_asset_dirs) and (item.stat.isdir | default(false)))
+        or ((item.item in verify_asset_files) and (item.stat.isreg | default(false)))
     fail_msg: >-
-      not every asset outcome is present with the right inode type under
-      {{ install_dir | trim }} (expected icon-templates/, icon-mappings/,
-      tpr-templates/ as DIRS and wallpapers/default.png + weg-effects.yaml as
-      regular FILES — done-criterion 4). The assets role (Story 2.6) deploys
-      them; run the assets playbook first
+      asset {{ item.item }} is missing or has the wrong inode type under
+      {{ install_dir | trim }} (expected DIRS: {{ verify_asset_dirs | join(', ') }};
+      FILES: {{ verify_asset_files | join(', ') }} — done-criterion 4).
+      The assets role (Story 2.6) deploys them; run the assets playbook first
+  loop: "{{ verify_asset_checks.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when: not ansible_check_mode
+
+# BUG-013: the corpus is the ONE inventory of icon group dirs. `verify_asset_dirs`
+# must not hand-list them (it drifted when assets v1.5.0 merged
+# media-transport-panel into media). Every group in the deployed mapping must
+# have its canonical tree <install>/icon-templates/<group>/<state>/<style>/icon.svg;
+# a missing group fails naming it. Read-only; check-gated.
+- name: Read the deployed icon corpus group map
+  ansible.builtin.slurp:
+    src: "{{ verify_icon_corpus_file }}"
+  register: verify_icon_corpus_raw
+  when: not ansible_check_mode
+
+- name: Check every icon corpus group's canonical template directory
+  ansible.builtin.stat:
+    path: "{{ install_dir | trim }}/icon-templates/{{ item }}"
+  loop: "{{ (verify_icon_corpus_raw.content | b64decode | from_yaml).keys() | list }}"
+  register: verify_icon_group_dir_checks
+  when: not ansible_check_mode
+
+- name: Assert every icon corpus group has its canonical template directory
+  ansible.builtin.assert:
+    that:
+      - item.stat.isdir | default(false)
+    fail_msg: >-
+      icon group {{ item.item }} has no canonical template directory
+      {{ install_dir | trim }}/icon-templates/{{ item.item }}. The deployed
+      corpus (dotfiles-assets {{ verify_assets_pinned_tag }}) names this group,
+      so the assets role must deploy the group's state/style template tree;
+      re-run the assets playbook or reconcile the corpus.
+  loop: "{{ verify_icon_group_dir_checks.results }}"
+  loop_control:
+    label: "{{ item.item }}"
   when: not ansible_check_mode
 
 # S1 (spine AD-6/AD-7): the corpus is a pinned checkout, so verify asserts the

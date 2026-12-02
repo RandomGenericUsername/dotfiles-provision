@@ -1,3 +1,28 @@
+## 0.1.126
+
+Derive the verify icon-group template dirs from the deployed corpus.
+
+Bootstrap failed in `verify` with
+`object of type 'dict' has no attribute 'isdir'`. `verify_asset_dirs`
+hand-listed `icon-templates/media-transport-panel` and
+`icon-templates/capture-tool`; the assets v1.5.0 media merge retired
+`media-transport-panel` (the host has `icon-templates/media`), so the stat loop
+had no result for that path and the `selectattr('stat.isdir')` count raised.
+
+- `verify_asset_dirs` keeps only the real non-group dirs (`icon-templates`,
+  `icon-mappings`, the tpr template catalog). Icon group dirs are now DERIVED:
+  verify slurps `<install>/icon-mappings/icons.yaml` and asserts every group has
+  `<install>/icon-templates/<group>`, failing naming the missing group. This is
+  the one inventory (all 27 v1.5.0 groups), not a second hand list.
+- The asset type assert is loop-based
+  (`item.stat.isdir | default(false)` / `item.stat.isreg | default(false)`,
+  labelled by `item.item`), so a missing path fails with its name instead of
+  raising a Jinja attribute error.
+- The verify fixture now writes the real v1.5.0 group map and every canonical
+  template path; new tests cover the missing group dir, a leftover stale
+  `media-transport-panel` dir, a missing non-group dir, the no-hand-list
+  invariant, and a real task run over all 27 groups.
+
 ## 0.1.125
 
 Mirror `ags-platform v1.9.0` and the consumer-manifest app generation.

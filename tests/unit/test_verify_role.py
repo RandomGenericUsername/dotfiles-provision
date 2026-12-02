@@ -633,6 +633,71 @@ def _run_verify_assets_tasks(
     return subprocess.run(command, capture_output=True, text=True, env=env)
 
 
+# BUG-013: the asset-OUTCOME tasks (inode type + the derived icon-group dirs).
+# The group list is read from the deployed corpus, never hand-listed, so the
+# v1.5.0 media merge cannot leave a stale second inventory behind.
+_VERIFY_ASSET_OUTCOME_TASK_NAMES = (
+    "Check assets deployed",
+    "Assert assets deployed with correct types",
+    "Read the deployed icon corpus group map",
+    "Check every icon corpus group's canonical template directory",
+    "Assert every icon corpus group has its canonical template directory",
+)
+
+
+def _selected_verify_asset_outcome_tasks() -> list[dict[str, object]]:
+    by_name = {str(task.get("name")): task for task in _load_tasks()}
+    missing = [
+        name for name in _VERIFY_ASSET_OUTCOME_TASK_NAMES if name not in by_name
+    ]
+    assert not missing, f"role is missing the BUG-013 asset tasks {missing}"
+    return [by_name[name] for name in _VERIFY_ASSET_OUTCOME_TASK_NAMES]
+
+
+def _run_verify_asset_outcome_tasks(
+    tmp_path: Path, install: Path
+) -> subprocess.CompletedProcess[str]:
+    """Run the production asset-outcome tasks against a temp spine."""
+    data = _vars()
+    return _run_verify_assets_tasks(
+        tmp_path,
+        _selected_verify_asset_outcome_tasks(),
+        {
+            "install_dir": str(install),
+            "verify_asset_dirs": data["verify_asset_dirs"],
+            "verify_asset_files": data["verify_asset_files"],
+            "verify_icon_corpus_file": str(install / "icon-mappings" / "icons.yaml"),
+            "verify_assets_pinned_tag": data["verify_assets_pinned_tag"],
+        },
+    )
+
+
+def _write_asset_outcome_spine(
+    install: Path, groups: tuple[str, ...] = ("battery", "capture-tool", "media", "wifi")
+) -> None:
+    """A minimal v1.5.0-shaped asset spine: non-group dirs + corpus group dirs."""
+    (install / "wallpapers").mkdir(parents=True, exist_ok=True)
+    (install / "wallpapers" / "default.png").write_bytes(b"\x89PNG")
+    (install / "icon-mappings").mkdir(parents=True, exist_ok=True)
+    (install / "icon-mappings" / "icons.yaml").write_text(
+        yaml.safe_dump(
+            {group: {"surface": "wallpaper"} for group in groups}, sort_keys=False
+        )
+    )
+    for group in groups:
+        icon = install / "icon-templates" / group / "default" / "default" / "icon.svg"
+        icon.parent.mkdir(parents=True, exist_ok=True)
+        icon.write_text("<svg/>\n")
+    (install / "config" / "theme-producer" / "templates").mkdir(
+        parents=True, exist_ok=True
+    )
+    (install / "config" / "theme-producer" / "templates" / "colors.yaml.j2").write_text(
+        "x\n"
+    )
+    (install / "config" / "weg").mkdir(parents=True, exist_ok=True)
+    (install / "config" / "weg" / "effects.yaml").write_text("{}\n")
+
+
 # The capture-tool AGS GUI moved into the ags-apps unit (slice 5) and deploys
 # WHOLE via the live-capture link, so the per-file capture placement/assertion
 # parity helpers (`_CAPTURE_SUBTREE` / `_capture_spine_tails`) were retired with
@@ -3930,6 +3995,89 @@ def _run_verify_skin_tasks(
     )
 
 
+class TestVerifyAssetOutcomeTasks:
+    """BUG-013: the asset-outcome gate derives icon group dirs from the corpus."""
+
+    def test_asset_dirs_do_not_hand_list_icon_groups(self) -> None:
+        dirs = [str(item) for item in _vars()["verify_asset_dirs"]]
+        assert "icon-templates" in dirs
+        assert not any(path.startswith("icon-templates/") for path in dirs), (
+            "icon group dirs must be DERIVED from the deployed corpus, not "
+            f"hand-listed (BUG-013); got {dirs}"
+        )
+        assert "icon-templates/media-transport-panel" not in dirs
+        assert "icon-templates/capture-tool" not in dirs
+
+    def test_type_assert_is_loop_based_and_defaults_missing_stats(self) -> None:
+        task = next(
+            item
+            for item in _load_tasks()
+            if item.get("name") == "Assert assets deployed with correct types"
+        )
+        body = yaml.safe_dump(task)
+        assert "selectattr('stat.isdir')" not in body
+        assert "selectattr('stat.isreg')" not in body
+        assert "item.stat.isdir | default(false)" in body
+        assert "item.stat.isreg | default(false)" in body
+        assert "item.item" in body
+
+    def test_passes_on_a_v15_group_spine(self, tmp_path: Path) -> None:
+        install = tmp_path / "install"
+        _write_asset_outcome_spine(install)
+        result = _run_verify_asset_outcome_tasks(tmp_path, install)
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert "failed=0" in result.stdout
+
+    def test_passes_on_the_full_v15_corpus(self, tmp_path: Path) -> None:
+        install = tmp_path / "install"
+        corpus = yaml.safe_load(
+            (
+                Path(__file__).resolve().parents[1]
+                / "fixtures"
+                / "icon-consumers"
+                / "corpus"
+                / "icons.yaml"
+            ).read_text()
+        )
+        groups = tuple(str(group) for group in corpus)
+        assert len(groups) == 27
+        _write_asset_outcome_spine(install, groups=groups)
+        result = _run_verify_asset_outcome_tasks(tmp_path, install)
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert "failed=0" in result.stdout
+
+    def test_missing_group_dir_fails_naming_the_group(self, tmp_path: Path) -> None:
+        install = tmp_path / "install"
+        _write_asset_outcome_spine(install)
+        shutil.rmtree(install / "icon-templates" / "wifi")
+        result = _run_verify_asset_outcome_tasks(tmp_path, install)
+        assert result.returncode != 0
+        output = result.stdout + result.stderr
+        assert "icon group wifi" in output
+        assert "canonical template directory" in output
+
+    def test_leftover_stale_group_dir_is_not_required(self, tmp_path: Path) -> None:
+        """The retired media-transport-panel directory may linger; the corpus
+        (media) is the inventory, so verify must not require the stale name."""
+        install = tmp_path / "install"
+        _write_asset_outcome_spine(install)
+        stale = install / "icon-templates" / "media-transport-panel" / "default" / "default"
+        stale.mkdir(parents=True)
+        (stale / "icon.svg").write_text("<svg/>\n")
+        result = _run_verify_asset_outcome_tasks(tmp_path, install)
+        assert result.returncode == 0, result.stdout + result.stderr
+
+    def test_missing_non_group_dir_fails_naming_the_path(self, tmp_path: Path) -> None:
+        install = tmp_path / "install"
+        _write_asset_outcome_spine(install)
+        shutil.rmtree(install / "config" / "theme-producer" / "templates")
+        result = _run_verify_asset_outcome_tasks(tmp_path, install)
+        assert result.returncode != 0
+        output = result.stdout + result.stderr
+        assert "config/theme-producer/templates" in output
+        assert "missing or has the wrong inode type" in output
+
+
 class TestVerifySkinPlane:
     """REQ-020: the deployed skin data is verified on the host, read-only."""
 
@@ -5948,7 +6096,28 @@ def _build_provisioned_layout(
     (cache_home / "dotfiles" / "tpr-output").mkdir(parents=True, exist_ok=True)
 
     (install / "wallpapers" / "default.png").write_bytes(b"\x89PNG")
-    (install / "icon-mappings" / "icons.yaml").write_text("variants: []\n")
+    # BUG-013: the deployed corpus is the ONE inventory of icon group dirs.
+    # Materialize the real v1.5.0 map and every canonical template path
+    # (<group>/<state>/<style>/icon.svg) so verify's derived group check runs
+    # against the same shape the host has (the old fixture wrote `variants: []`,
+    # which is not a group map).
+    icon_corpus = yaml.safe_load(
+        (
+            Path(__file__).resolve().parents[1]
+            / "fixtures"
+            / "icon-consumers"
+            / "corpus"
+            / "icons.yaml"
+        ).read_text()
+    )
+    (install / "icon-mappings" / "icons.yaml").write_text(
+        yaml.safe_dump(icon_corpus, sort_keys=False)
+    )
+    for group_entry in icon_corpus.values():
+        for variant in group_entry.get("variants") or []:
+            template = install / "icon-templates" / str(variant["template"])
+            template.parent.mkdir(parents=True, exist_ok=True)
+            template.write_text("<svg/>\n")
     # S1: the six per-concern duplicates were retired; only the vocabulary ships
     # beside the single group map.
     (install / "icon-mappings" / "defaults.yaml").write_text("{}\n")
@@ -6025,20 +6194,6 @@ def _build_provisioned_layout(
             f"TryExec={binary}\n"
             "Icon=fixture\n"
         )
-    nested_icon = install / "icon-templates" / "status-bar" / "battery"
-    nested_icon.mkdir(parents=True, exist_ok=True)
-    (nested_icon / "icon.svg").write_text("<svg/>\n")
-    # The capture tool's icon group (verify asserts this dir: the UI resolves
-    # its glyphs from it, and a missing tree would silently degrade to labels).
-    capture_icon = install / "icon-templates" / "capture-tool" / "default"
-    capture_icon.mkdir(parents=True, exist_ok=True)
-    (capture_icon / "camera.svg").write_text("<svg/>\n")
-    # The audio panel's own transport group (finish-audio-panel-redesign):
-    # verify asserts this dir as an asset outcome, so the fixture must carry it.
-    panel_icon = install / "icon-templates" / "media-transport-panel" / "default"
-    panel_icon.mkdir(parents=True, exist_ok=True)
-    (panel_icon / "play.svg").write_text("<svg/>\n")
-    (panel_icon / "pause.svg").write_text("<svg/>\n")
     (install / "config" / "theme-producer" / "templates" / "colors.yaml.j2").write_text("x\n")
 
     (install / "config" / "weg" / "settings.toml").write_text(

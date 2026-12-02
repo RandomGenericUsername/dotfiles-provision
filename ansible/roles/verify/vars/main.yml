@@ -991,24 +991,20 @@ verify_settings_spine_keys:
   tpr:
     - output.directory
 
-# verify_asset_dirs / verify_asset_files: the five deployed asset outcomes
+# verify_asset_dirs / verify_asset_files: the non-group deployed asset outcomes
 #   (criterion 4), split by inode type so the assert can check isdir/isreg
 #   (review finding 2026-08-13: an exists-only check let a regular FILE satisfy
 #   a required DIRECTORY). config-in-spine (2026-08-16): tpr-templates live at
 #   config/theme-producer/templates; weg-effects.yaml at
 #   config/weg/effects.yaml (also in verify_install_spine_files).
+#
+#   Icon GROUP dirs are deliberately NOT listed here. Each group's canonical
+#   tree (<install>/icon-templates/<group>/<state>/<style>/icon.svg) is DERIVED
+#   from the deployed corpus `<install>/icon-mappings/icons.yaml` (v1.5.0), so a
+#   merge/rename/retirement (e.g. media-transport-panel -> media) never leaves a
+#   second hand inventory behind. The derived check runs after this block.
 verify_asset_dirs:
   - icon-templates
-  # The capture tool's icon group: templates for the mode/target/output/audio
-  # glyphs (ITR renders them into current/icons/, the AGS registry resolves
-  # them). Asserted by group so a missing template tree fails provisioning
-  # instead of the UI silently falling back to text labels.
-  - icon-templates/capture-tool
-  # The audio panel's own transport group (finish-audio-panel-redesign): the
-  # round play/pause glyph pair. Asserted by group for the same reason -- the
-  # assets role syncs icon-templates/ as a whole, so a group that never lands
-  # would otherwise ship a panel whose main transport button renders nothing.
-  - icon-templates/media-transport-panel
   - icon-mappings
   - config/theme-producer/templates
 verify_asset_files:
