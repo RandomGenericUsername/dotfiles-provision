@@ -1026,7 +1026,7 @@ class TestCliToolsPinnedCheckout:
         assert pinned[1]["repo"] == (
             "https://github.com/RandomGenericUsername/icon-templates-renderer"
         )
-        assert pinned[1]["tag"] == "v0.2.0"
+        assert pinned[1]["tag"] == "v0.6.0"
         assert pinned[2]["repo"] == (
             "https://github.com/RandomGenericUsername/theme-producer"
         )

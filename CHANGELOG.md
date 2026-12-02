@@ -1,3 +1,12 @@
+## 0.1.127
+
+Mirror `itr v0.6.0` (opacity placeholder verb).
+
+Pin-only release. `itr --version` still reports `0.6.0 contract 0.2.0`, so the
+pinned `cli-invocation-contract` token is unchanged. Only the composition
+fixture `cli-tools.yaml` itr tag and the cli-tools role assertion move from
+`v0.2.0` to `v0.6.0`; weg, tpr and the runtime pins are untouched.
+
 ## 0.1.126
 
 Derive the verify icon-group template dirs from the deployed corpus.
