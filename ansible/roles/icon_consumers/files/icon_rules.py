@@ -50,10 +50,12 @@ A legacy ``icon-consumers.yaml`` at an app-tag root is ignored with a notice.
 Projection
 ----------
 
-``<install>/icon-consumers/<id>.yaml`` is the validated manifest verbatim plus
-two derived fields the bench reads: ``groups`` (every referenced group) and
-``surfaces`` (every referenced surface), both sorted and unique. The projection
-directory is exactly the derived id set; there is no hand list.
+``<install>/icon-consumers/<id>.yaml`` and ``<id>.json`` are the same validated
+manifest document in a stable key order (doc 118 §4 fields, then the derived
+``groups`` and ``surfaces`` lists). The JSON (indent 2, trailing newline) is what
+the live apps parse; the YAML is the human projection. Provisioning recomposes
+both from the tags, so a bench-written JSON is reverted on the next provision.
+The projection directory is exactly the derived id set; there is no hand list.
 
 The corpus mapping is the authority for groups, surfaces, styles and variants.
 The app's ``consumer-registry.json`` is the authority for the names of code
@@ -920,16 +922,49 @@ def expected_manifests(
 
 
 def projection_document(manifest: dict[str, Any]) -> dict[str, Any]:
-    """The authored manifest verbatim plus the derived groups/surfaces lists."""
+    """The authored manifest plus derived groups/surfaces, in a stable order.
+
+    Both projections (``<id>.yaml`` for humans and ``<id>.json`` for the apps)
+    serialise this one mapping, so they cannot disagree. The order is fixed
+    (doc 118 §4 manifest fields, then the derived lists) so a recompose is
+    byte-stable and a bench-written file is overwritten deterministically.
+    """
     document = copy.deepcopy(manifest)
     groups, surfaces = derived_references(document)
     document["groups"] = groups
     document["surfaces"] = surfaces
-    return document
+    ordered: dict[str, Any] = {}
+    for key in (
+        "version",
+        "id",
+        "slots",
+        "panels",
+        "scripts",
+        "groups",
+        "surfaces",
+    ):
+        if key in document:
+            ordered[key] = document[key]
+    return ordered
+
+
+def _projection_text(path: Path, document: dict[str, Any]) -> str:
+    """The projection serialisation: YAML for humans, JSON for the apps."""
+    if path.suffix == ".json":
+        return (
+            json.dumps(
+                document,
+                indent=2,
+                sort_keys=False,
+                ensure_ascii=False,
+            )
+            + "\n"
+        )
+    return yaml.safe_dump(document, sort_keys=False, allow_unicode=True)
 
 
 def _write_projection(path: Path, document: dict[str, Any]) -> bool:
-    content = yaml.safe_dump(document, sort_keys=False, allow_unicode=True)
+    content = _projection_text(path, document)
     try:
         if path.read_text(encoding="utf-8") == content:
             return False
@@ -946,7 +981,7 @@ def compose(
     output_dir: Path,
     corpus_file: Path,
 ) -> tuple[list[str], int, list[str]]:
-    """Write one projected manifest per expected consumer; prune stale files."""
+    """Write one projected manifest (YAML + JSON) per consumer; prune stale files."""
     corpus = load_corpus(corpus_file)
     expected, notices = expected_manifests(
         install_dir, apps_file, list_file, corpus
@@ -954,15 +989,18 @@ def compose(
     output_dir.mkdir(parents=True, exist_ok=True)
     updated = 0
     for consumer_id, (_source, manifest, _registry, _path) in expected.items():
+        document = projection_document(manifest)
         updated += int(
-            _write_projection(
-                output_dir / f"{consumer_id}.yaml", projection_document(manifest)
-            )
+            _write_projection(output_dir / f"{consumer_id}.yaml", document)
         )
-    for stale in output_dir.glob("*.yaml"):
-        if stale.stem not in expected:
-            stale.unlink()
-            updated += 1
+        updated += int(
+            _write_projection(output_dir / f"{consumer_id}.json", document)
+        )
+    for pattern in ("*.yaml", "*.json"):
+        for stale in output_dir.glob(pattern):
+            if stale.stem not in expected:
+                stale.unlink()
+                updated += 1
     return sorted(expected), updated, notices
 
 
@@ -983,21 +1021,39 @@ def check_consumers(
             f"composed icon-consumer directory {output_dir} is missing; run the "
             "icon-consumers role"
         )
-    expected_names = {f"{consumer_id}.yaml" for consumer_id in expected}
-    actual_names = {path.name for path in output_dir.glob("*.yaml")}
+    expected_names = {
+        f"{consumer_id}.{suffix}"
+        for consumer_id in expected
+        for suffix in ("yaml", "json")
+    }
+    actual_names = {
+        path.name
+        for pattern in ("*.yaml", "*.json")
+        for path in output_dir.glob(pattern)
+    }
     if actual_names != expected_names:
         missing = sorted(expected_names - actual_names)
         unexpected = sorted(actual_names - expected_names)
         raise RuleError(
             "composed icon-consumer projection is stale: "
             f"missing={missing}, unexpected={unexpected} "
-            f"(expected ids={sorted(expected)})"
+            f"(expected ids={sorted(expected)}, each with .yaml + .json)"
         )
     for consumer_id, (source, manifest, registry, registry_path) in expected.items():
         path = output_dir / f"{consumer_id}.yaml"
         raw = _load_yaml(path)
         if not isinstance(raw, dict):
             raise RuleError(f"composed {path} is not a mapping")
+        json_path = output_dir / f"{consumer_id}.json"
+        json_raw = _load_json(json_path)
+        if not isinstance(json_raw, dict):
+            raise RuleError(f"composed {json_path} is not a mapping")
+        if json_raw != raw:
+            raise RuleError(
+                f"composed {json_path} does not match {path} (consumer "
+                f"{consumer_id!r}); the app manifest and the human projection "
+                "must be the same document. Re-run the icon-consumers role."
+            )
         derived_groups = raw.get("groups")
         derived_surfaces = raw.get("surfaces")
         stripped = {

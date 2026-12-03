@@ -1063,7 +1063,8 @@ verify_icons_samples:
 #   projected tool-side manifest directory and its inputs. The expected
 #   consumer id set is DERIVED from the installed app tags (`icon-consumer.yaml`
 #   at the tag root) plus the composition list — never a hand list. `verify`
-#   re-validates every projected manifest against the deployed corpus and the
+#   re-validates every projected manifest (both `<id>.yaml` and `<id>.json`,
+#   which must parse to the same document) against the deployed corpus and the
 #   app registry, so a stale/dangling projection fails here as well as in the
 #   composing role.
 verify_icon_consumers_dir: "{{ install_dir | trim }}/icon-consumers"

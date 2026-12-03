@@ -1,3 +1,23 @@
+## 0.1.128
+
+Emit the JSON consumer projection for the live-apply loop.
+
+The apps parse JSON; provisioning now writes the same validated manifest as
+`<install>/icon-consumers/<id>.json` beside the human `<id>.yaml`.
+
+- `compose` writes both from ONE projection document in a stable key order
+  (doc 118 §4 fields, then derived `groups`/`surfaces`): YAML for humans, JSON
+  with indent 2 + trailing newline for the apps (`scripts` included). Both are
+  pruned/recomposed from the installed tags, so a bench-written JSON is reverted
+  on the next provision (repo-authoritative, like the corpus mirror).
+- `verify` asserts every derived consumer has both files, that the JSON parses
+  to the same document as the YAML (which is validated against the installed
+  tag), and that the directory is exactly the derived `.yaml` + `.json` set.
+  `icon-consumers` still runs before `verify` in bootstrap, so a stale bench
+  JSON is overwritten before the check.
+- Tests cover emission/equality and key order, missing/invalid/divergent JSON,
+  extra JSON, the set check, and a tampered bench JSON reverted by compose.
+
 ## 0.1.127
 
 Mirror `itr v0.6.0` (opacity placeholder verb).

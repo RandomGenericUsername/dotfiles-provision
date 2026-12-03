@@ -2264,9 +2264,11 @@
     fail_msg: >-
       the projected icon-consumer directory {{ verify_icon_consumers_dir }} is
       missing, has a different consumer-id set than the installed app tags +
-      the composition list, or a manifest names a group/surface/variant the
-      deployed corpus does not serve, or a code name the app registry does not
-      declare. {{ verify_icon_consumers_gate.stderr | default('') }}
+      the composition list, is missing a `<id>.yaml` or `<id>.json`, has a JSON
+      that does not parse to the same document as its YAML, or a manifest names
+      a group/surface/variant the deployed corpus does not serve, or a code name
+      the app registry does not declare.
+      {{ verify_icon_consumers_gate.stderr | default('') }}
   when: not ansible_check_mode
 
 - name: Assert the deployed platform icons.json is the corpus projection

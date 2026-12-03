@@ -2,8 +2,9 @@
 #
 # Read ORDER (the role placement in bootstrap): assets deployed the corpus,
 # ags_apps_units installed the immutable app tags, then this role composes
-# `<install>/icon-consumers/<id>.yaml` from the tags and the composition list.
-# `verify` re-derives the set and re-validates every projected file read-only.
+# `<install>/icon-consumers/<id>.yaml` + `<id>.json` from the tags and the
+# composition list. `verify` re-derives the set and re-validates every projected
+# file (both serialisations) read-only.
 #
 # The validation lives in `files/icon_rules.py` (one implementation shared with
 # verify). Every installed app tag that ships `icon-consumer.yaml` at its root

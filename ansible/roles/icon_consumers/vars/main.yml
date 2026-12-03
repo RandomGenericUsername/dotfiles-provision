@@ -3,7 +3,8 @@
 # The corpus (`<install>/icon-mappings/icons.yaml`) says what art exists. This
 # role validates every installed app's authored `icon-consumer.yaml` and the
 # composition's non-AGS manifest list, then projects the result into
-# `<install>/icon-consumers/<id>.yaml`, one file per consumer, from:
+# `<install>/icon-consumers/<id>.yaml` (human) AND `<id>.json` (what the live
+# apps parse), one pair per consumer, from:
 #
 #   (a) every installed app tag that ships `icon-consumer.yaml` at its root
 #       (`<install>/apps/<installDir>/<tag>/icon-consumer.yaml`), with its
@@ -11,10 +12,14 @@
 #   (b) the composition's `manifests_dir/icon-consumers.yaml` list document,
 #       split per consumer (the non-AGS script consumers, today `wlogout`).
 #
-# The projection is the validated manifest verbatim plus derived `groups` and
-# `surfaces` lists. It is a TOOL-SIDE artifact: the runtime never reads it, and
-# it is not a section of the platform's `icons.json` (AD-16/AD-21). The icon
-# workbench reads it as the usage projection (doc 118 §5).
+# The projection is the validated manifest in a stable key order plus derived
+# `groups` and `surfaces` lists, emitted twice from the SAME document:
+# `<id>.yaml` (human) and `<id>.json` (apps, indent 2 + trailing newline). It is
+# a TOOL-SIDE artifact: the runtime never reads it, and it is not a section of
+# the platform's `icons.json` (AD-16/AD-21). The icon workbench reads it as the
+# usage projection (doc 118 §5). Provisioning recomposes both from the tags, so
+# a bench-written JSON is reverted on the next provision (repo-authoritative,
+# like the corpus mirror).
 #
 # A legacy `icon-consumers.yaml` at an app tag root is ignored with a notice;
 # only the singular `icon-consumer.yaml` is authored input.

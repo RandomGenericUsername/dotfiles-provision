@@ -159,11 +159,23 @@ class TestCompose:
         install = _install(tmp_path)
         result = _compose(install)
         assert result.returncode == 0, result.stdout + result.stderr
-        files = sorted(path.stem for path in (install / "icon-consumers").glob("*.yaml"))
-        assert files == _EXPECTED_IDS
-        bar = yaml.safe_load(
-            (install / "icon-consumers/bar.yaml").read_text(encoding="utf-8")
-        )
+        dir_ = install / "icon-consumers"
+        yaml_files = sorted(path.stem for path in dir_.glob("*.yaml"))
+        json_files = sorted(path.stem for path in dir_.glob("*.json"))
+        assert yaml_files == _EXPECTED_IDS
+        assert json_files == _EXPECTED_IDS
+        bar = yaml.safe_load((dir_ / "bar.yaml").read_text(encoding="utf-8"))
+        bar_json = json.loads((dir_ / "bar.json").read_text(encoding="utf-8"))
+        assert bar_json == bar
+        assert list(bar_json) == [
+            "version",
+            "id",
+            "slots",
+            "panels",
+            "groups",
+            "surfaces",
+        ]
+        assert (dir_ / "bar.json").read_text(encoding="utf-8").endswith("}\n")
         assert bar["version"] == 1
         assert bar["id"] == "bar"
         assert bar["slots"][0]["id"] == "bar-audio"
@@ -180,8 +192,21 @@ class TestCompose:
         )
         assert bar["surfaces"] == ["dark-glass", "wallpaper"]
         wlogout = yaml.safe_load(
-            (install / "icon-consumers/wlogout.yaml").read_text(encoding="utf-8")
+            (dir_ / "wlogout.yaml").read_text(encoding="utf-8")
         )
+        wlogout_json = json.loads(
+            (dir_ / "wlogout.json").read_text(encoding="utf-8")
+        )
+        assert wlogout_json == wlogout
+        assert list(wlogout_json) == [
+            "version",
+            "id",
+            "slots",
+            "panels",
+            "scripts",
+            "groups",
+            "surfaces",
+        ]
         assert wlogout["id"] == "wlogout"
         assert wlogout["slots"] == []
         assert wlogout["panels"] == []
@@ -200,19 +225,37 @@ class TestCompose:
         install = _install(tmp_path)
         first = _compose(install)
         assert first.returncode == 0, first.stdout + first.stderr
-        assert "updated=6" in first.stdout
+        assert "updated=12" in first.stdout
         second = _compose(install)
         assert second.returncode == 0, second.stdout + second.stderr
         assert "updated=0" in second.stdout
 
-    def test_prunes_a_stale_consumer_file(self, tmp_path: Path) -> None:
+    def test_prunes_a_stale_consumer_pair(self, tmp_path: Path) -> None:
         install = _install(tmp_path)
         assert _compose(install).returncode == 0
-        stale = install / "icon-consumers/retired.yaml"
-        stale.write_text("version: 1\n")
+        stale_yaml = install / "icon-consumers/retired.yaml"
+        stale_json = install / "icon-consumers/retired.json"
+        stale_yaml.write_text("version: 1\n")
+        stale_json.write_text("{}\n")
         result = _compose(install)
         assert result.returncode == 0, result.stdout + result.stderr
-        assert not stale.exists()
+        assert not stale_yaml.exists()
+        assert not stale_json.exists()
+
+    def test_reverts_a_bench_written_json(self, tmp_path: Path) -> None:
+        install = _install(tmp_path)
+        assert _compose(install).returncode == 0
+        json_path = install / "icon-consumers/bar.json"
+        original = json_path.read_text(encoding="utf-8")
+        tampered = json.loads(original)
+        tampered["id"] = "bench-edited"
+        json_path.write_text(json.dumps(tampered, indent=2) + "\n", encoding="utf-8")
+        result = _compose(install)
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert "updated=1" in result.stdout
+        assert json_path.read_text(encoding="utf-8") == original
+        # The bench edit is gone and the recomposed pair still validates.
+        assert _check(install).returncode == 0
 
     def test_derives_a_new_consumer_without_a_hand_list(self, tmp_path: Path) -> None:
         install = _install(tmp_path)
@@ -229,6 +272,7 @@ class TestCompose:
         result = _compose(install)
         assert result.returncode == 0, result.stdout + result.stderr
         assert (install / "icon-consumers/icme.yaml").is_file()
+        assert (install / "icon-consumers/icme.json").is_file()
         assert "icme" in result.stdout
 
 
@@ -248,7 +292,15 @@ class TestConsumersGate:
         assert result.returncode == 1
         assert "unexpected=['retired.yaml']" in result.stderr
 
-    def test_rejects_a_missing_consumer_file(self, tmp_path: Path) -> None:
+    def test_rejects_an_extra_json_file(self, tmp_path: Path) -> None:
+        install = _install(tmp_path)
+        assert _compose(install).returncode == 0
+        (install / "icon-consumers/retired.json").write_text("{}\n")
+        result = _check(install)
+        assert result.returncode == 1
+        assert "unexpected=['retired.json']" in result.stderr
+
+    def test_rejects_a_missing_yaml_file(self, tmp_path: Path) -> None:
         install = _install(tmp_path)
         assert _compose(install).returncode == 0
         (install / "icon-consumers/bar.yaml").unlink()
@@ -256,13 +308,44 @@ class TestConsumersGate:
         assert result.returncode == 1
         assert "missing=['bar.yaml']" in result.stderr
 
+    def test_rejects_a_missing_json_file(self, tmp_path: Path) -> None:
+        install = _install(tmp_path)
+        assert _compose(install).returncode == 0
+        (install / "icon-consumers/bar.json").unlink()
+        result = _check(install)
+        assert result.returncode == 1
+        assert "missing=['bar.json']" in result.stderr
+
+    def test_rejects_invalid_json(self, tmp_path: Path) -> None:
+        install = _install(tmp_path)
+        assert _compose(install).returncode == 0
+        (install / "icon-consumers/bar.json").write_text("{not json\n")
+        result = _check(install)
+        assert result.returncode == 1
+        assert "cannot parse" in result.stderr
+        assert "bar.json" in result.stderr
+
+    def test_rejects_a_divergent_json(self, tmp_path: Path) -> None:
+        install = _install(tmp_path)
+        assert _compose(install).returncode == 0
+        path = install / "icon-consumers/bar.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        data["id"] = "bench-edited"
+        path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+        result = _check(install)
+        assert result.returncode == 1
+        assert "does not match" in result.stderr
+        assert "bar.json" in result.stderr
+
     def test_rejects_stale_projection_content(self, tmp_path: Path) -> None:
         install = _install(tmp_path)
         assert _compose(install).returncode == 0
-        path = install / "icon-consumers/bar.yaml"
-        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+        yaml_path = install / "icon-consumers/bar.yaml"
+        json_path = install / "icon-consumers/bar.json"
+        data = yaml.safe_load(yaml_path.read_text(encoding="utf-8"))
         data["slots"][0]["state"] = "tamperedStateKey"
-        path.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
+        yaml_path.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
+        json_path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
         result = _check(install)
         assert result.returncode == 1
         assert "does not match the manifest" in result.stderr
@@ -270,10 +353,12 @@ class TestConsumersGate:
     def test_rejects_stale_derived_references(self, tmp_path: Path) -> None:
         install = _install(tmp_path)
         assert _compose(install).returncode == 0
-        path = install / "icon-consumers/bar.yaml"
-        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+        yaml_path = install / "icon-consumers/bar.yaml"
+        json_path = install / "icon-consumers/bar.json"
+        data = yaml.safe_load(yaml_path.read_text(encoding="utf-8"))
         data["groups"] = ["not-the-derived-set"]
-        path.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
+        yaml_path.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
+        json_path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
         result = _check(install)
         assert result.returncode == 1
         assert "stale derived references" in result.stderr
@@ -493,6 +578,7 @@ class TestLegacyDeclarations:
         assert "retired icon-consumers.yaml" in result.stdout
         assert "ignored" in result.stdout
         assert (install / "icon-consumers/bar.yaml").is_file()
+        assert (install / "icon-consumers/bar.json").is_file()
 
     def test_a_legacy_only_app_contributes_no_consumer(self, tmp_path: Path) -> None:
         install = _install(tmp_path)
@@ -508,6 +594,7 @@ class TestLegacyDeclarations:
         assert result.returncode == 0, result.stdout + result.stderr
         assert "ignored" in result.stdout
         assert not (install / "icon-consumers/bar.yaml").exists()
+        assert not (install / "icon-consumers/bar.json").exists()
         assert "bar" not in result.stdout.split(": ")[-1]
 
 
@@ -691,7 +778,9 @@ class TestRoleWiring:
         assert first.returncode == 0, first.stdout + first.stderr
         assert "changed=1" in first.stdout
         assert (install / "icon-consumers/wlogout.yaml").is_file()
+        assert (install / "icon-consumers/wlogout.json").is_file()
         assert (install / "icon-consumers/bar.yaml").is_file()
+        assert (install / "icon-consumers/bar.json").is_file()
         second = subprocess.run(command, capture_output=True, text=True, env=env, timeout=180)
         assert second.returncode == 0, second.stdout + second.stderr
         assert "changed=0" in second.stdout
