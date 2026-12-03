@@ -2,7 +2,7 @@
 id: REQ-160
 title: "Emit the JSON consumer projection for the live-apply loop"
 kind: requirement
-status: in-progress
+status: done
 lane: 2 — bounded correction
 links:
   openspec: none
@@ -35,6 +35,28 @@ the corpus mirror).
 
 ## Acceptance
 
-- [ ] YAML + JSON projections emitted and equal.
-- [ ] Missing/invalid/divergent JSON fails verify; stale JSON is overwritten.
-- [ ] Targeted + full suite green; `v0.1.128` tagged.
+- [x] YAML + JSON projections emitted and equal.
+- [x] Missing/invalid/divergent JSON fails verify; stale JSON is overwritten.
+- [x] Targeted + full suite green; `v0.1.128` tagged.
+
+## Release evidence
+
+```text
+make gates-pin -> EXIT=0
+  pin-audit: PASS (assets=v1.5.0, contracts=v0.14.0, platform=v1.9.0,
+                    apps=7, skins=5, targets=derived, artifacts=2)
+  ruff: All checks passed!
+  ci-gates-parity: PASS
+make release-preflight TAG=v0.1.128 (on main) -> PASS (12 checks)
+pytest test_icon_consumers_role -> 43 passed
+pytest test_bootstrap_playbook -> 7 passed (icon-consumers before verify)
+make test -> 1203 passed, 3 skipped, 90 deselected in 3434.40s (0:57:14)
+  EXIT=0
+git tag -n1 v0.1.128 ->
+  v0.1.128  dotfiles-provision v0.1.128: emit the JSON consumer projection
+tag object 9644c947fbff2347ad9bc5540aeeff7bbabef444 ->
+  commit 49c6d558accb22b41403d77900f23ea70d047a0c
+```
+
+Composition pin: `dotfiles/provisioning/installer.pin: v0.1.128`.
+Platform/assets mirrors unchanged at `v1.9.0` / `v1.5.0`.
