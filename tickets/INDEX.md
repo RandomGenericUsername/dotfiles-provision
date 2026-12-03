@@ -127,3 +127,4 @@
 - [REQ-156-icon-consumer-manifests](./REQ-156-icon-consumer-manifests/ticket.md) — Compose and validate the per-consumer icon manifests; derive the bench projection | `done` | worktree: .worktrees/REQ-156/ | branch: ticket/REQ-156-icon-consumer-manifests | tag: v0.1.124
 - [REQ-157-platform-v190](./REQ-157-platform-v190/ticket.md) — Mirror ags-platform v1.9.0 and the consumer-manifest app generation | `done` | worktree: .worktrees/REQ-157/ | branch: ticket/REQ-157-platform-v190 | tag: v0.1.125
 - [REQ-159-itr-v060](./REQ-159-itr-v060/ticket.md) — Mirror itr v0.6.0 (opacity placeholder verb) | `done` | worktree: .worktrees/REQ-159/ | branch: ticket/REQ-159-itr-v060 | tag: v0.1.127
+- [REQ-160-json-consumer-projection](./REQ-160-json-consumer-projection/ticket.md) — Emit the JSON consumer projection for the live-apply loop | `in-progress` | worktree: .worktrees/REQ-160/ | branch: ticket/REQ-160-json-consumer-projection | tag: pending
