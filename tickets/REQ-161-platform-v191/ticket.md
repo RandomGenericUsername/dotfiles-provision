@@ -2,7 +2,7 @@
 id: REQ-161
 title: "Mirror ags-platform v1.9.1 and the consumer-runtime app generation"
 kind: requirement
-status: in-progress
+status: done
 lane: 2 — bounded correction
 links:
   openspec: none
@@ -33,7 +33,31 @@ A deployed tuple with `v1.9.0` would fail the app imports.
 
 ## Acceptance
 
-- [ ] Platform mirror `v1.9.1` in role + verify; projection matches assets
+- [x] Platform mirror `v1.9.1` in role + verify; projection matches assets
       `v1.5.0` (27 groups).
-- [ ] Fixtures/assertions carry the released app tags.
-- [ ] Targeted tests + gates green; `v0.1.129` tagged.
+- [x] Fixtures/assertions carry the released app tags.
+- [x] Targeted tests + gates green; `v0.1.129` tagged.
+
+## Release evidence
+
+```text
+make gates-pin -> EXIT=0
+  pin-audit: PASS (assets=v1.5.0, contracts=v0.14.0, platform=v1.9.1,
+                    apps=7, skins=5, targets=derived, artifacts=2)
+  ruff: All checks passed!
+  ci-gates-parity: PASS
+make release-preflight TAG=v0.1.129 (on main) -> PASS (12 checks)
+pytest test_pin_audit + test_ags_platform_role +
+       test_ags_apps_units_role (tuple + fixture pins) -> 30 passed
+pytest test_verify_role (Vars + AgsPinMirror + AssetsSchemaWindow) -> 57 passed
+pytest test_icon_consumers_role -> 43 passed
+projection: platform v1.9.1 icons.json byte-equals the assets v1.5.0
+            projection (schemaVersion 2, 27 groups, 28173 bytes)
+git tag -n1 v0.1.129 ->
+  v0.1.129  dotfiles-provision v0.1.129: mirror ags-platform v1.9.1 and the consumer-runtime app tags
+tag object 57384c287bd50f16c7ac460fbf5ad4b42420006c ->
+  commit f8ee6b34ea690e40dff8de05c096e67effef0477
+```
+
+Composition pin: `dotfiles/provisioning/installer.pin: v0.1.129`.
+Platform/assets mirrors: `v1.9.1` / `v1.5.0`.
