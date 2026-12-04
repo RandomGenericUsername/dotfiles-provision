@@ -1,3 +1,17 @@
+## 0.1.130
+
+Accept and project the optional slot `spot` field.
+
+The consumer manifest gains an optional `spot` on slots: slots sharing a value
+are modes of one visual place, so the UI groups them.
+
+- `icon_rules.py` accepts `spot` as an optional non-empty string on a slot and
+  rejects empty/non-string values naming the consumer and slot id.
+- The projection carries it unchanged in both `<id>.yaml` and `<id>.json`
+  (the projection is the validated manifest, so it is not dropped).
+- Tests cover two slots sharing `spot: network`, the projected YAML/JSON
+  values, and empty/integer spot failures.
+
 ## 0.1.129
 
 Mirror `ags-platform v1.9.1` and the consumer-runtime app generation.

@@ -167,6 +167,12 @@ class TestCompose:
         bar = yaml.safe_load((dir_ / "bar.yaml").read_text(encoding="utf-8"))
         bar_json = json.loads((dir_ / "bar.json").read_text(encoding="utf-8"))
         assert bar_json == bar
+        assert [slot.get("spot") for slot in bar["slots"] if "spot" in slot] == [
+            "network",
+            "network",
+        ]
+        assert bar_json["slots"][2]["spot"] == "network"
+        assert bar_json["slots"][3]["spot"] == "network"
         assert list(bar_json) == [
             "version",
             "id",
@@ -507,6 +513,23 @@ class TestManifestValidation:
         assert result.returncode == 1
         assert "parent" in result.stderr
         assert "no-such-panel" in result.stderr
+
+    @pytest.mark.parametrize("spot", ["", 7])
+    def test_slot_spot_must_be_a_non_empty_string(
+        self, tmp_path: Path, spot: object
+    ) -> None:
+        install = _install(tmp_path)
+
+        def bad_spot(data: dict) -> None:
+            data["slots"][2]["spot"] = spot
+
+        self._mutate_app(install, "bar", bad_spot)
+        result = _compose(install)
+        assert result.returncode == 1
+        message = result.stderr
+        assert "consumer 'bar'" in message
+        assert "slot 'bar-wifi'" in message
+        assert "spot" in message
 
     def test_a_slot_needs_exactly_one_of_state_or_variant(self, tmp_path: Path) -> None:
         install = _install(tmp_path)

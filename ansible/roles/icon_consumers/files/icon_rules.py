@@ -111,7 +111,7 @@ REGISTRY_KEYS = ("states", "values", "conditions", "actions")
 
 TOP_LEVEL_KEYS = ("version", "id", "slots", "panels", "scripts")
 LIST_DOCUMENT_KEYS = ("version", "consumers")
-SLOT_KEYS = ("id", "group", "surface", "state", "variant", "style", "size")
+SLOT_KEYS = ("id", "group", "surface", "state", "variant", "style", "size", "spot")
 PANEL_KEYS = ("id", "label", "trigger", "parent", "visibleWhen", "elements")
 TRIGGER_KEYS = ("slot", "open")
 SCRIPT_KEYS = ("id", "group", "variant")
@@ -385,6 +385,7 @@ def _validate_slot(value: Any, where: str, ids: set[str], slot_ids: set[str]) ->
         raise RuleError(f"{where} must be a mapping")
     _reject_unknown(value, SLOT_KEYS, where)
     slot_id = _non_empty_string(value.get("id"), f"{where} \"id\"")
+    where = f"{where} (slot {slot_id!r})"
     _register_id(ids, slot_id, where)
     slot_ids.add(slot_id)
     _non_empty_string(value.get("group"), f"{where} \"group\"")
@@ -406,6 +407,8 @@ def _validate_slot(value: Any, where: str, ids: set[str], slot_ids: set[str]) ->
         _non_empty_string(variant, f"{where} \"variant\"")
     _optional_string(value.get("style"), f"{where} \"style\"")
     _optional_size(value.get("size"), f"{where} \"size\"")
+    # Slots sharing a `spot` are modes of one visual place; the UI groups them.
+    _optional_string(value.get("spot"), f"{where} \"spot\"")
 
 
 def _validate_trigger(value: Any, where: str) -> str:

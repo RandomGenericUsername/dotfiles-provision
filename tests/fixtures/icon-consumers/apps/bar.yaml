@@ -19,11 +19,13 @@ slots:
     surface: wallpaper
     state: wifiStateKey
     size: 24
+    spot: network
   - id: bar-bluetooth
     group: bluetooth
     surface: wallpaper
     state: bluetoothStateKey
     size: 24
+    spot: network
   - id: bar-media
     group: media
     surface: wallpaper
