@@ -1114,7 +1114,7 @@ verify_compositor_skeleton_files:
 #   shared app-install shortcut (<install>/apps/node_modules/ags-platform) is
 #   created by ags_apps_units. A rollback repoints that shortcut to a sibling
 #   version dir. The pin file records the installed version on the host.
-verify_ags_platform_version: v1.9.0
+verify_ags_platform_version: v1.9.1
 verify_ags_platform_unit_dir: "{{ install_dir | trim }}/ags-platform/{{ verify_ags_platform_version }}"
 verify_ags_platform_pin_file: "{{ install_dir | trim }}/ags-platform/pinned"
 
@@ -1133,6 +1133,7 @@ verify_ags_platform_unit_files:
   - "{{ verify_ags_platform_unit_dir }}/ports/icon-source.ts"
   - "{{ verify_ags_platform_unit_dir }}/ports/reactive.ts"
   - "{{ verify_ags_platform_unit_dir }}/ports/consumer-manifest.ts"
+  - "{{ verify_ags_platform_unit_dir }}/adapters/consumer-runtime.ts"
   - "{{ verify_ags_platform_unit_dir }}/adapters/event-bus.ts"
   - "{{ verify_ags_platform_unit_dir }}/adapters/icon-registry.ts"
   - "{{ verify_ags_platform_unit_dir }}/adapters/astal.ts"

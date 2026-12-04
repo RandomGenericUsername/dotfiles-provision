@@ -1,3 +1,21 @@
+## 0.1.129
+
+Mirror `ags-platform v1.9.1` and the consumer-runtime app generation.
+
+Pin-only release. Bar `v0.9.1`, notifications `v0.5.5`, clipboard `v0.7.7`,
+capture `v0.8.1`, wallpaper-selector `v0.7.1` and icme `v0.18.1` import
+`ags-platform/adapters/consumer-runtime`, which first exists in `v1.9.1`; the
+engine's static platform mirror was still `v1.9.0`.
+
+- `ags_platform_version` and `verify_ags_platform_version` move to `v1.9.1`.
+- The fixture generation moves to bar `v0.9.1`, notifications `v0.5.5`,
+  capture `v0.8.1`, clipboard `v0.7.7`, wallpaper-selector `v0.7.1`,
+  icme `v0.18.1` (btop-theme-studio stays `v0.5.2`); assets stays `v1.5.0`.
+- `verify` gates the `adapters/consumer-runtime.ts` unit file, so a v1.9.0
+  unit cannot pass while the app import fails.
+- `ags-platform v1.9.1` still vendors the `dotfiles-assets v1.5.0` projection
+  (schemaVersion 2, 27 groups, 28173 bytes).
+
 ## 0.1.128
 
 Emit the JSON consumer projection for the live-apply loop.

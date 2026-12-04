@@ -185,12 +185,12 @@ def audit(root: Path = ROOT) -> tuple[list[str], dict[str, str | int]]:
 
     # The all-standalone fixture is the canonical final app inventory.
     expected_app_tags = {
-        "bar": "v0.8.0",
-        "notifications": "v0.5.4",
-        "capture": "v0.8.0",
-        "clipboard": "v0.7.6",
-        "wallpaper-selector": "v0.7.0",
-        "icme": "v0.17.0",
+        "bar": "v0.9.1",
+        "notifications": "v0.5.5",
+        "capture": "v0.8.1",
+        "clipboard": "v0.7.7",
+        "wallpaper-selector": "v0.7.1",
+        "icme": "v0.18.1",
         "btop-theme-studio": "v0.5.2",
     }
     fixture_apps = _load(
