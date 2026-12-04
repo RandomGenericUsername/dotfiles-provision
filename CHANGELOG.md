@@ -1,3 +1,14 @@
+## 0.1.131
+
+Mirror `ags-platform v1.9.2` (the slot `spot` field).
+
+Pin-only release. The engine's static platform mirror moves from `v1.9.1` to
+`v1.9.2`, which carries the slot `spot` field the composition now pins.
+Platform role/verify mirrors, the fixture program-tuple and the platform
+unit/pin fixtures/assertions move together. `v1.9.2` still vendors the
+`dotfiles-assets v1.5.0` projection (schemaVersion 2, 27 groups, 28173 bytes).
+The app generation is unchanged.
+
 ## 0.1.130
 
 Accept and project the optional slot `spot` field.
