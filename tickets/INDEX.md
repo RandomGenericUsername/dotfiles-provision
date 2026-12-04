@@ -130,4 +130,4 @@
 - [REQ-160-json-consumer-projection](./REQ-160-json-consumer-projection/ticket.md) — Emit the JSON consumer projection for the live-apply loop | `done` | worktree: .worktrees/REQ-160/ | branch: ticket/REQ-160-json-consumer-projection | tag: v0.1.128
 - [REQ-161-platform-v191](./REQ-161-platform-v191/ticket.md) — Mirror ags-platform v1.9.1 and the consumer-runtime app generation | `done` | worktree: .worktrees/REQ-161/ | branch: ticket/REQ-161-platform-v191 | tag: v0.1.129
 - [REQ-162-slot-spot](./REQ-162-slot-spot/ticket.md) — Accept and project the optional slot `spot` field | `done` | worktree: .worktrees/REQ-162/ | branch: ticket/REQ-162-slot-spot | tag: v0.1.130
-- [REQ-163-platform-v192](./REQ-163-platform-v192/ticket.md) — Mirror ags-platform v1.9.2 (slot spot field) | `in-progress` | worktree: .worktrees/REQ-163/ | branch: ticket/REQ-163-platform-v192 | tag: pending
+- [REQ-163-platform-v192](./REQ-163-platform-v192/ticket.md) — Mirror ags-platform v1.9.2 (slot spot field) | `done` | worktree: .worktrees/REQ-163/ | branch: ticket/REQ-163-platform-v192 | tag: v0.1.131
