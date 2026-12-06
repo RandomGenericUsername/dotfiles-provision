@@ -132,4 +132,4 @@
 - [REQ-162-slot-spot](./REQ-162-slot-spot/ticket.md) — Accept and project the optional slot `spot` field | `done` | worktree: .worktrees/REQ-162/ | branch: ticket/REQ-162-slot-spot | tag: v0.1.130
 - [REQ-163-platform-v192](./REQ-163-platform-v192/ticket.md) — Mirror ags-platform v1.9.2 (slot spot field) | `done` | worktree: .worktrees/REQ-163/ | branch: ticket/REQ-163-platform-v192 | tag: v0.1.131
 - [REQ-164-itr-v061](./REQ-164-itr-v061/ticket.md) — Mirror itr v0.6.1 (mapping unset) | `done` | worktree: .worktrees/REQ-164/ | branch: ticket/REQ-164-itr-v061 | tag: v0.1.132
-- [REQ-165-runtime-v173](./REQ-165-runtime-v173/ticket.md) — Mirror dotfiles-runtime v1.7.3 | `in-progress` | worktree: .worktrees/REQ-165/ | branch: ticket/REQ-165-runtime-v173 | tag: pending
+- [REQ-165-runtime-v173](./REQ-165-runtime-v173/ticket.md) — Mirror dotfiles-runtime v1.7.3 | `done` | worktree: .worktrees/REQ-165/ | branch: ticket/REQ-165-runtime-v173 | tag: v0.1.133
