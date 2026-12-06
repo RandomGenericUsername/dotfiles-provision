@@ -1,3 +1,12 @@
+## 0.1.132
+
+Mirror `itr v0.6.1` (adds `mapping unset`).
+
+Pin-only release. `itr --version` still reports `0.6.1 contract 0.2.0`, so the
+pinned `cli-invocation-contract` token is unchanged. Only the composition
+fixture `cli-tools.yaml` itr tag and the cli-tools role assertion move from
+`v0.6.0` to `v0.6.1`; weg, tpr and the runtime pins are untouched.
+
 ## 0.1.131
 
 Mirror `ags-platform v1.9.2` (the slot `spot` field).
