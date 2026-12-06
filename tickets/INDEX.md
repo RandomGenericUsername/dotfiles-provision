@@ -131,4 +131,4 @@
 - [REQ-161-platform-v191](./REQ-161-platform-v191/ticket.md) — Mirror ags-platform v1.9.1 and the consumer-runtime app generation | `done` | worktree: .worktrees/REQ-161/ | branch: ticket/REQ-161-platform-v191 | tag: v0.1.129
 - [REQ-162-slot-spot](./REQ-162-slot-spot/ticket.md) — Accept and project the optional slot `spot` field | `done` | worktree: .worktrees/REQ-162/ | branch: ticket/REQ-162-slot-spot | tag: v0.1.130
 - [REQ-163-platform-v192](./REQ-163-platform-v192/ticket.md) — Mirror ags-platform v1.9.2 (slot spot field) | `done` | worktree: .worktrees/REQ-163/ | branch: ticket/REQ-163-platform-v192 | tag: v0.1.131
-- [REQ-164-itr-v061](./REQ-164-itr-v061/ticket.md) — Mirror itr v0.6.1 (mapping unset) | `in-progress` | worktree: .worktrees/REQ-164/ | branch: ticket/REQ-164-itr-v061 | tag: pending
+- [REQ-164-itr-v061](./REQ-164-itr-v061/ticket.md) — Mirror itr v0.6.1 (mapping unset) | `done` | worktree: .worktrees/REQ-164/ | branch: ticket/REQ-164-itr-v061 | tag: v0.1.132
