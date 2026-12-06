@@ -1,3 +1,11 @@
+## 0.1.133
+
+Mirror `dotfiles-runtime v1.7.3` (defaults merge + defaults hash).
+
+Pin-only release. The composition fixture `cli-tools.yaml` runtime pin and the
+cli-tools/verify assertions move to `v1.7.3`; the runtime's `version` output is
+`1.7.3` (the tag without its leading `v`). weg, itr and tpr are untouched.
+
 ## 0.1.132
 
 Mirror `itr v0.6.1` (adds `mapping unset`).

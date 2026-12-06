@@ -3731,14 +3731,14 @@ class TestVerifyAgsPinMirror:
 class TestVerifyRuntimePinMirror:
     """REQ-009: the runtime pin is one version across role, verify and fixture.
 
-    v0.4.1 adds the runtime-owned producer config reader and the tpr container
-    runtime. The installer pin, its hand-maintained verify mirror and the fixture
-    manifest are separate literals, so this guard fails while any leg still says
-    v0.4.0. `verify_runtime_tool_version` is the tag without its leading `v` —
-    the runtime's `version` subcommand prints package metadata, not the tag.
+    v1.7.3 adds the defaults merge + defaults hash. The installer pin, its
+    hand-maintained verify mirror and the fixture manifest are separate
+    literals, so this guard fails while any leg still says an older tag.
+    `verify_runtime_tool_version` is the tag without its leading `v` — the
+    runtime's `version` subcommand prints package metadata, not the tag.
     """
 
-    def test_engine_consumes_runtime_v0_4_1(self) -> None:
+    def test_engine_consumes_runtime_v1_7_3(self) -> None:
         verify_vars = _vars()
         manifest = yaml.safe_load(
             (
@@ -3753,9 +3753,9 @@ class TestVerifyRuntimePinMirror:
             for entry in manifest["entries"]
             if entry["name"] == "dotfiles-runtime"
         )
-        assert runtime["tag"] == "v0.4.1", (
-            "the cli-tools manifest must pin dotfiles-runtime v0.4.1 "
-            f"(producer config + tpr container runtime); got {runtime['tag']!r}"
+        assert runtime["tag"] == "v1.7.3", (
+            "the cli-tools manifest must pin dotfiles-runtime v1.7.3 "
+            f"(defaults merge + hash); got {runtime['tag']!r}"
         )
         assert verify_vars["verify_runtime_version"] == (
             "{{ cli_tools_tags['dotfiles-runtime'] }}"
@@ -3764,13 +3764,13 @@ class TestVerifyRuntimePinMirror:
             f"(manifest pin {runtime['tag']}); got "
             f"{verify_vars['verify_runtime_version']!r}"
         )
-        assert render_pin(verify_vars["verify_runtime_version"]) == "v0.4.1", (
-            "the derived runtime pin must resolve to the manifest pin v0.4.1; got "
+        assert render_pin(verify_vars["verify_runtime_version"]) == "v1.7.3", (
+            "the derived runtime pin must resolve to the manifest pin v1.7.3; got "
             f"{render_pin(verify_vars['verify_runtime_version'])!r}"
         )
-        assert render_pin(verify_vars["verify_runtime_tool_version"]) == "0.4.1", (
+        assert render_pin(verify_vars["verify_runtime_tool_version"]) == "1.7.3", (
             "verify_runtime_tool_version must render the tag without its leading "
-            f"'v' (0.4.1); got {verify_vars['verify_runtime_tool_version']!r}"
+            f"'v' (1.7.3); got {verify_vars['verify_runtime_tool_version']!r}"
         )
 
     def test_tool_version_is_the_tag_without_its_prefix(self) -> None:
