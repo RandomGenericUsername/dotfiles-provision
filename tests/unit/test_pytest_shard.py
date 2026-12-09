@@ -114,17 +114,27 @@ def test_slow_marker_is_registered() -> None:
     assert any(marker.startswith("slow:") for marker in markers), markers
 
 
-def test_make_test_remains_the_full_fast_suite_and_test_fast_excludes_slow() -> None:
+def test_make_routine_gate_is_fast_and_test_all_is_the_pre_tag_proof() -> None:
     makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
     assert 'FAST := -m "not integration and not container_target"' in makefile
     assert 'TEST_FAST := -m "not integration and not container_target and not slow"' in makefile
+    assert "\ntest-all:" in makefile
     assert "\ntest-fast:" in makefile
     assert "\ntest-shard:" in makefile
 
+    # REQ-150 2.3: the routine gate (`test`, also `test-fast`) skips the slow
+    # converge modules so it stays minutes; `test-all` is the pre-tag proof and
+    # runs the full fast suite (slow included).
+    test_recipe = makefile.split("\ntest:", 1)[1].split("\n\n", 1)[0]
+    assert "$(TEST_FAST)" in test_recipe
     fast_recipe = makefile.split("\ntest-fast:", 1)[1].split("\n\n", 1)[0]
     assert "$(TEST_FAST)" in fast_recipe
-    test_recipe = makefile.split("\ntest:", 1)[1].split("\n\n", 1)[0]
-    assert "$(FAST)" in test_recipe
+    all_recipe = makefile.split("\ntest-all:", 1)[1].split("\n\n", 1)[0]
+    assert "$(FAST)" in all_recipe
+
+    # `hermetic` follows the routine marks; `hermetic-all` restores the slow set.
+    assert "MARKS ?= $(TEST_FAST)" in makefile
+    assert "hermetic-all: MARKS = $(FAST)" in makefile
 
 
 def test_slow_marks_are_a_nonempty_strict_subset() -> None:

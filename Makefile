@@ -26,18 +26,22 @@ GATES := test lint hermetic lock-check docs-check
 # The fast suite: unit + architecture + seam guards. The integration marker is
 # for real `ansible-playbook` runs against the host; `container_target` needs a
 # disposable root container. Both are developer proofs, not stock-runner gates.
-# `slow` is a local ergonomics marker: `make test` (and CI/release) still runs
-# those modules; only the optional `make test-fast` excludes them.
+# `slow` (the role-converge modules) is the RELEASE marker: `make test` and
+# `make hermetic` skip it so routine gates stay minutes; `make test-all` and
+# `make hermetic-all` run it, and that pair is the pre-tag proof (REQ-150 2.3).
 FAST := -m "not integration and not container_target"
 TEST_FAST := -m "not integration and not container_target and not slow"
+# The marks the routine gates run; `hermetic-all` overrides it to $(FAST).
+MARKS ?= $(TEST_FAST)
 
-.PHONY: help sync collections install test test-fast test-shard test-integration lint format dev dev-hermetic gates-diff gates-role gates gates-ci gates-pin pin-audit release-preflight hermetic hermetic-shard lock-check docs-check build assets-parity ci-gates-parity clean
+.PHONY: help sync collections install test test-all test-fast test-shard test-integration lint format dev dev-hermetic gates-diff gates-role gates gates-ci gates-pin pin-audit release-preflight hermetic hermetic-all hermetic-shard lock-check docs-check build assets-parity ci-gates-parity clean
 
 help:
 	@echo "sync             Install the env from uv.lock (uv sync --frozen)"
 	@echo "collections      Install the pinned Ansible collections into .collections/"
-	@echo "test             Run the fast suite (excludes integration/container_target)"
-	@echo "test-fast        Fast suite minus modules marked slow (optional local run)"
+	@echo "test             Routine gate suite (minutes; skips slow converge modules)"
+	@echo "test-all         Pre-tag proof: the routine suite plus the slow converge modules"
+	@echo "test-fast        Alias of the routine gate suite"
 	@echo "test-shard       Run one deterministic shard (SHARD=I/N, e.g. SHARD=1/4)"
 	@echo "test-integration Run the real-ansible and disposable-container suites"
 	@echo "release-preflight Read-only release checks (TAG=vX.Y.Z optional; no tag is created)"
@@ -47,7 +51,8 @@ help:
 	@echo "gates-role       Mapped checks/tests for one Ansible role (ROLE=<role>)"
 	@echo "lint             Ruff check src/ and tests/"
 	@echo "format           Ruff format src/ and tests/"
-	@echo "hermetic         Run the fast suite with empty HOME/XDG and a foreign cwd"
+	@echo "hermetic         Run the routine suite with empty HOME/XDG and a foreign cwd"
+	@echo "hermetic-all     Pre-tag proof in the hermetic environment (slow converge included)"
 	@echo "hermetic-shard   Run one hermetic shard (SHARD=I/N, e.g. SHARD=1/4)"
 	@echo "lock-check       uv lock --check (the committed lock is current)"
 	@echo "docs-check       README/CHANGELOG/LICENSE/AGENTS + CLAUDE symlink exist"
@@ -69,11 +74,15 @@ collections:
 install: sync
 	$(UV) pip install --reinstall .
 
+# `make test` is the routine gate (minutes); `make test-all` is the pre-tag
+# proof and runs the slow converge modules too. REQ-150 2.3.
 test: collections
+	$(UV) run pytest -q $(TEST_FAST)
+
+test-all: collections
 	$(UV) run pytest -q $(FAST)
 
-# REQ-055: optional local shortcut. Slow-marked modules still run in `make test`,
-# CI, hermetic, and release; only this target skips them.
+# Optional local shortcut, kept as the explicit name of the routine suite.
 test-fast: collections
 	$(UV) run pytest -q $(TEST_FAST)
 
@@ -135,8 +144,12 @@ hermetic: collections
 	    PATH="$(CURDIR)/.venv/bin:$$PATH" \
 	    ANSIBLE_COLLECTIONS_PATH="$(CURDIR)/.collections" \
 	    PYTHONPATH="$(CURDIR)/src:$(CURDIR)" \
-	    "$(PYTHON)" -m pytest -q $(FAST) \
+	    "$(PYTHON)" -m pytest -q $(MARKS) \
 	        -c "$(CURDIR)/pyproject.toml" --rootdir="$(CURDIR)" "$(CURDIR)/tests"
+
+# The pre-tag proof: the same hermetic environment, slow converge included.
+hermetic-all: MARKS = $(FAST)
+hermetic-all: hermetic
 
 # REQ-056: the same hermetic environment, restricted to one deterministic file
 # shard. The file list is made absolute because pytest runs from a foreign cwd.
