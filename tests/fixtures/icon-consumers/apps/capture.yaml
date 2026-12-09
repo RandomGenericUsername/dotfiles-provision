@@ -3,18 +3,16 @@
 # references (doc 118 §4.4), so they need no AGS kit rendering.
 version: 1
 id: capture
+surface: dark-glass
 slots:
   - id: capture-camera
     group: capture-tool
-    surface: dark-glass
     variant: camera
   - id: capture-video
     group: capture-tool
-    surface: dark-glass
     variant: video
   - id: capture-stop
     group: capture-tool
-    surface: dark-glass
     variant: stop
 scripts:
   - { id: capture-notify-camera, group: capture-tool, variant: camera-accent }

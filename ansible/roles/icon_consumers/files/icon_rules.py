@@ -109,8 +109,43 @@ CONSUMER_ID_RE = re.compile(r"^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$")
 #: (``consumer-registry.json``) is the only source of truth for what exists.
 REGISTRY_KEYS = ("states", "values", "conditions", "actions")
 
-TOP_LEVEL_KEYS = ("version", "id", "slots", "panels", "scripts")
+TOP_LEVEL_KEYS = ("version", "id", "surface", "slots", "panels", "scripts")
 LIST_DOCUMENT_KEYS = ("version", "consumers")
+#: The material each place draws on, DERIVED from where it lives (REQ-150).
+#: Slots inherit the consumer document's own window material; panel elements
+#: draw on glass. Defaults to the bar strip.
+DEFAULT_DOCUMENT_SURFACE = "wallpaper"
+ELEMENT_SURFACE = "dark-glass"
+
+
+def _place_surface(value: dict[str, Any], derived: str, where: str) -> str:
+    """A place never chooses its material or its drawing (schema_major 3).
+
+    The material follows where the place lives; a declared `surface` is
+    accepted only when it equals the derived one. The retired `style` field is
+    a named error: the icon's category_styles decide.
+    """
+    if "style" in value:
+        raise RuleError(
+            f"{where}: 'style' is retired -- a place never chooses a drawing; "
+            "the icon's category_styles decide"
+        )
+    declared = value.get("surface")
+    if declared is None:
+        return derived
+    if declared not in SURFACES:
+        raise RuleError(
+            f"{where}: 'surface' is {declared!r}, expected one of {list(SURFACES)}"
+        )
+    if declared != derived:
+        raise RuleError(
+            f"{where}: 'surface' is {declared!r} but this place draws on "
+            f"{derived!r} -- the material follows where the place lives; "
+            "remove the field"
+        )
+    return derived
+
+
 SLOT_KEYS = ("id", "group", "surface", "state", "variant", "style", "size", "spot")
 PANEL_KEYS = ("id", "label", "trigger", "parent", "visibleWhen", "elements")
 TRIGGER_KEYS = ("slot", "open")
@@ -284,11 +319,7 @@ def _validate_icon_binding(
             )
         return
     _non_empty_string(value.get("group"), f"{where} \"group\"")
-    surface = value.get("surface")
-    if surface not in SURFACES:
-        raise RuleError(
-            f"{where}: 'surface' is {surface!r}, expected one of {list(SURFACES)}"
-        )
+    _place_surface(value, ELEMENT_SURFACE, where)
     state = value.get("state")
     variant = value.get("variant")
     if (state is None) == (variant is None):
@@ -299,7 +330,6 @@ def _validate_icon_binding(
         _non_empty_string(state, f"{where} \"state\"")
     if variant is not None:
         _non_empty_string(variant, f"{where} \"variant\"")
-    _optional_string(value.get("style"), f"{where} \"style\"")
     _optional_size(value.get("size"), f"{where} \"size\"")
 
 
@@ -380,7 +410,13 @@ def _validate_element(
         _optional_string(value.get("value"), f"{where} \"value\"")
 
 
-def _validate_slot(value: Any, where: str, ids: set[str], slot_ids: set[str]) -> None:
+def _validate_slot(
+    value: Any,
+    where: str,
+    ids: set[str],
+    slot_ids: set[str],
+    document_surface: str,
+) -> None:
     if not _is_mapping(value):
         raise RuleError(f"{where} must be a mapping")
     _reject_unknown(value, SLOT_KEYS, where)
@@ -389,11 +425,7 @@ def _validate_slot(value: Any, where: str, ids: set[str], slot_ids: set[str]) ->
     _register_id(ids, slot_id, where)
     slot_ids.add(slot_id)
     _non_empty_string(value.get("group"), f"{where} \"group\"")
-    surface = value.get("surface")
-    if surface not in SURFACES:
-        raise RuleError(
-            f"{where}: 'surface' is {surface!r}, expected one of {list(SURFACES)}"
-        )
+    _place_surface(value, document_surface, where)
     state = value.get("state")
     variant = value.get("variant")
     if (state is None) == (variant is None):
@@ -405,7 +437,6 @@ def _validate_slot(value: Any, where: str, ids: set[str], slot_ids: set[str]) ->
         _non_empty_string(state, f"{where} \"state\"")
     if variant is not None:
         _non_empty_string(variant, f"{where} \"variant\"")
-    _optional_string(value.get("style"), f"{where} \"style\"")
     _optional_size(value.get("size"), f"{where} \"size\"")
     # Slots sharing a `spot` are modes of one visual place; the UI groups them.
     _optional_string(value.get("spot"), f"{where} \"spot\"")
@@ -473,6 +504,13 @@ def read_manifest(raw: Any, *, where: str) -> dict[str, Any]:
     if not isinstance(raw.get("panels"), list):
         raise RuleError(f"consumer {consumer_id!r}: 'panels' must be an array")
 
+    document_surface = raw.get("surface", DEFAULT_DOCUMENT_SURFACE)
+    if document_surface not in SURFACES:
+        raise RuleError(
+            f"consumer {consumer_id!r}: 'surface' is {document_surface!r}, "
+            f"expected one of {list(SURFACES)}"
+        )
+
     ids: set[str] = set()
     slot_ids: set[str] = set()
     panel_ids: set[str] = set()
@@ -480,7 +518,11 @@ def read_manifest(raw: Any, *, where: str) -> dict[str, Any]:
 
     for index, slot in enumerate(raw["slots"]):
         _validate_slot(
-            slot, f"consumer {consumer_id!r}: slot {index}", ids, slot_ids
+            slot,
+            f"consumer {consumer_id!r}: slot {index}",
+            ids,
+            slot_ids,
+            str(document_surface),
         )
 
     panels: list[tuple[str, str | None, str]] = []
@@ -583,7 +625,7 @@ def _element_bindings(elements: list[Any]):
             continue
         if element.get("slot") is not None:
             continue
-        if "group" in element and "surface" in element:
+        if "group" in element:
             yield element
 
 
@@ -591,10 +633,11 @@ def derived_references(manifest: dict[str, Any]) -> tuple[list[str], list[str]]:
     """The sorted unique groups and surfaces a manifest references."""
     groups: set[str] = set()
     surfaces: set[str] = set()
+    document_surface = str(manifest.get("surface", DEFAULT_DOCUMENT_SURFACE))
     for slot in manifest.get("slots") or []:
         if isinstance(slot, dict):
             groups.add(str(slot["group"]))
-            surfaces.add(str(slot["surface"]))
+            surfaces.add(document_surface)
     for panel in manifest.get("panels") or []:
         if not isinstance(panel, dict):
             continue
@@ -603,7 +646,7 @@ def derived_references(manifest: dict[str, Any]) -> tuple[list[str], list[str]]:
             continue
         for element in _element_bindings(elements):
             groups.add(str(element["group"]))
-            surfaces.add(str(element["surface"]))
+            surfaces.add(ELEMENT_SURFACE)
     for script in manifest.get("scripts") or []:
         if isinstance(script, dict):
             groups.add(str(script["group"]))
@@ -655,6 +698,7 @@ def _corpus_check_binding(
 def lint_corpus(manifest: dict[str, Any], corpus: dict[str, Any]) -> None:
     """Every slot/script/icon reference must exist, serve the surface, resolve."""
     consumer_id = str(manifest["id"])
+    document_surface = str(manifest.get("surface", DEFAULT_DOCUMENT_SURFACE))
     for slot in manifest.get("slots") or []:
         if not isinstance(slot, dict):
             continue
@@ -663,8 +707,8 @@ def lint_corpus(manifest: dict[str, Any], corpus: dict[str, Any]) -> None:
             consumer_id=consumer_id,
             where=f"slot {slot['id']!r}",
             group=str(slot["group"]),
-            surface=str(slot["surface"]),
-            style=slot.get("style"),
+            surface=document_surface,
+            style=None,
             variant=slot.get("variant"),
         )
     for panel in manifest.get("panels") or []:
@@ -679,8 +723,8 @@ def lint_corpus(manifest: dict[str, Any], corpus: dict[str, Any]) -> None:
                 consumer_id=consumer_id,
                 where=f"panel {panel['id']!r} element {element['id']!r}",
                 group=str(element["group"]),
-                surface=str(element["surface"]),
-                style=element.get("style"),
+                surface=ELEMENT_SURFACE,
+                style=None,
                 variant=element.get("variant"),
             )
     for script in manifest.get("scripts") or []:
@@ -940,6 +984,7 @@ def projection_document(manifest: dict[str, Any]) -> dict[str, Any]:
     for key in (
         "version",
         "id",
+        "surface",
         "slots",
         "panels",
         "scripts",
@@ -1085,7 +1130,7 @@ def check_consumers(
 
 def _projection_bytes(corpus: dict[str, Any]) -> bytes:
     """The runtime's `icons.json` wire format: indent=2, sorted, trailing NL."""
-    manifest = {"schemaVersion": 2}
+    manifest = {"schemaVersion": 3}
     manifest.update(corpus)
     return (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode("utf-8")
 

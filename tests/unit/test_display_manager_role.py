@@ -316,10 +316,9 @@ class TestSddmVars:
             == "1e1a863761f742e8d509d569382b17c112e29fdc"
         )
 
-    def test_assets_pin_is_v064(self) -> None:
-        """The `[Wayland] CompositorCommand` body ships in assets v0.6.0
-        (req-006); v0.5.0 has no [Wayland] section at all."""
-        assert _vars()["display_manager_assets_pinned_tag"] == "v1.5.0"
+    def test_assets_pin_tracks_the_corpus(self) -> None:
+        """The pin mirror follows the composition's assets tag (REQ-150)."""
+        assert _vars()["display_manager_assets_pinned_tag"] == "v2.0.1"
 
     def test_pixie_repo_and_theme_dir(self) -> None:
         data = _vars()

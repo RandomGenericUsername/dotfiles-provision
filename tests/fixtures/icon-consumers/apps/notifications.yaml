@@ -2,14 +2,13 @@
 # wallpaper-progress group on the panel surface.
 version: 1
 id: notifications
+surface: dark-glass
 slots:
   - id: notifications-picture
     group: wallpaper-progress
-    surface: dark-glass
     variant: picture
   - id: notifications-check
     group: wallpaper-progress
-    surface: dark-glass
     variant: check-circle
 
 panels: []

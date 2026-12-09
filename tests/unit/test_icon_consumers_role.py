@@ -3,7 +3,7 @@
 Two failure classes are covered here:
 
 * BUG-003 — the deployed `icons.json` drifts from the deployed corpus mapping.
-  The wire artifact is `{"schemaVersion": 2, **groups}` serialised with
+  The wire artifact is `{"schemaVersion": 3, **groups}` serialised with
   `json.dumps(indent=2, sort_keys=True)` + a trailing newline (the runtime's
   `domain/icon_corpus.py`), so a hand-edited manifest fails.
 * REQ-156 — an installed app's authored `icon-consumer.yaml` names a
@@ -139,7 +139,7 @@ def _check(
 def _projection_bytes(corpus_path: Path = _CORPUS) -> bytes:
     corpus = yaml.safe_load(corpus_path.read_text(encoding="utf-8"))
     return (
-        json.dumps({"schemaVersion": 2, **corpus}, indent=2, sort_keys=True) + "\n"
+        json.dumps({"schemaVersion": 3, **corpus}, indent=2, sort_keys=True) + "\n"
     ).encode()
 
 
@@ -270,8 +270,9 @@ class TestCompose:
         (icme / "icon-consumer.yaml").write_text(
             "version: 1\n"
             "id: icme\n"
+            "surface: solid\n"
             "slots:\n"
-            "  - {id: icme-color, group: ui, surface: solid, variant: color}\n"
+            "  - {id: icme-color, group: ui, variant: color}\n"
             "panels: []\n",
             encoding="utf-8",
         )
@@ -414,21 +415,20 @@ class TestManifestValidation:
         assert result.returncode == 1
         message = result.stderr
         assert "consumer 'bar'" in message
-        assert "battery" in message
         assert "solid" in message
-        assert "does not serve" in message or "but the group serves" in message
+        assert "the material follows where the place lives" in message
 
-    def test_a_style_must_be_declared_by_the_group(self, tmp_path: Path) -> None:
+    def test_a_place_cannot_choose_a_style(self, tmp_path: Path) -> None:
         install = _install(tmp_path)
 
         def bad_style(data: dict) -> None:
-            data["slots"][3]["style"] = "no-such-style"
+            data["slots"][3]["style"] = "badge"
 
         self._mutate_app(install, "bar", bad_style)
         result = _compose(install)
         assert result.returncode == 1
         assert "consumer 'bar'" in result.stderr
-        assert "no-such-style" in result.stderr
+        assert "'style' is retired" in result.stderr
 
     def test_missing_registry_fails_naming_the_consumer(self, tmp_path: Path) -> None:
         install = _install(tmp_path)

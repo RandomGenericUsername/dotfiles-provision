@@ -2,14 +2,13 @@
 # group's one surface (solid).
 version: 1
 id: clipboard
+surface: solid
 slots:
   - id: clipboard-search
     group: ui
-    surface: solid
     variant: search
   - id: clipboard-image
     group: ui
-    surface: solid
     variant: image
 
 panels: []

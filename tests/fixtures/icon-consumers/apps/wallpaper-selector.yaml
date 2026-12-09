@@ -2,10 +2,10 @@
 # group's solid surface.
 version: 1
 id: wallpaper-selector
+surface: solid
 slots:
   - id: wallpaper-selector-search
     group: ui
-    surface: solid
     variant: search
 
 panels: []

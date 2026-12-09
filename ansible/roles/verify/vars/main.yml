@@ -192,7 +192,7 @@ verify_install_spine_dirs:
 #   class contracts against `verify_assets_schema_support`.
 verify_assets_dir: "{{ install_dir | trim }}/assets"
 verify_assets_pinned_file: "{{ verify_assets_dir }}/pinned"
-verify_assets_pinned_tag: v1.5.0
+verify_assets_pinned_tag: v2.0.1
 verify_assets_tag_dir: "{{ verify_assets_dir }}/{{ verify_assets_pinned_tag }}"
 verify_assets_class_dirs:
   - "{{ verify_assets_tag_dir }}/icons"
@@ -561,7 +561,7 @@ verify_skins_contract_paths: >-
      verify_skins_contracts_dir ~ '/') | list }}
 #: The engine's accepted skins contract tag mirrors the composition tuple
 #: `contracts` pin (v0.14.0, the additive `surface.overlay` release). The
-#: pinned `dotfiles-assets v1.5.0` corpus vendors the same tag. The PIN, the
+#: pinned `dotfiles-assets v2.0.1` corpus vendors the same tag. The PIN, the
 #: four canonical vendored schemas (appearance manifest/json/artifact +
 #: generation) and the local schema envelope must all name the same tag.
 verify_skins_expected_contract_tag: v0.14.0
@@ -1000,7 +1000,7 @@ verify_settings_spine_keys:
 #
 #   Icon GROUP dirs are deliberately NOT listed here. Each group's canonical
 #   tree (<install>/icon-templates/<group>/<state>/<style>/icon.svg) is DERIVED
-#   from the deployed corpus `<install>/icon-mappings/icons.yaml` (v1.5.0), so a
+#   from the deployed corpus `<install>/icon-mappings/icons.yaml` (v2.0.1), so a
 #   merge/rename/retirement (e.g. media-transport-panel -> media) never leaves a
 #   second hand inventory behind. The derived check runs after this block.
 verify_asset_dirs:
@@ -1027,14 +1027,14 @@ verify_palette_files:
 #   (criterion — runtime icons, Epic 4 current-only). The dir is the
 #   runtime's current/icons symlink; the samples are known variants from
 #   icons.yaml so verify proves a REAL render happened, not just an empty dir.
-#   battery-0 predates the settings panel; the family corpus (assets v1.5.0)
+#   battery-0 predates the settings panel; the family corpus (assets v2.0.1)
 #   splits network into wifi/ethernet/wifi-status and settings-panel into
 #   settings/wifi/bluetooth/bluetooth-signal/info/password/hyprmod, so the
 #   samples pin one render per family. Trim lock (derived from
 #   verify_state_current_dir — no second XDG resolution).
 verify_icons_dir: "{{ verify_state_current_dir }}/icons"
 verify_icons_samples:
-  # schema_major 2 corpus (assets v1.5.0): multi-surface groups derive
+  # schema_major 2 corpus (assets v2.0.1): multi-surface groups derive
   # `<stem>@<surface>.svg`; the retired `system-*` rows are gone. Single-surface
   # groups keep bare names. Every sample below is produced by the live render.
   - "{{ verify_state_current_dir }}/icons/battery-0@wallpaper.svg"
@@ -1114,7 +1114,7 @@ verify_compositor_skeleton_files:
 #   shared app-install shortcut (<install>/apps/node_modules/ags-platform) is
 #   created by ags_apps_units. A rollback repoints that shortcut to a sibling
 #   version dir. The pin file records the installed version on the host.
-verify_ags_platform_version: v1.9.2
+verify_ags_platform_version: v1.11.1
 verify_ags_platform_unit_dir: "{{ install_dir | trim }}/ags-platform/{{ verify_ags_platform_version }}"
 verify_ags_platform_pin_file: "{{ install_dir | trim }}/ags-platform/pinned"
 
