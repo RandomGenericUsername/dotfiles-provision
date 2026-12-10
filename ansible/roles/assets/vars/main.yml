@@ -44,7 +44,7 @@ assets_classes:
 #   `verify` mirrors the map as `verify_assets_schema_support` and re-asserts
 #   the DEPLOYED copies; deploy-coverage locks the two maps equal.
 assets_schema_support:
-  icons: 2
+  icons: 3
   templates: 1
   desktop: 1
   skins: 2
