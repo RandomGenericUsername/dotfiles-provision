@@ -1,3 +1,13 @@
+## 0.1.140
+
+Mirror `dotfiles-assets v2.1.0` (style_mappings style-level token layer).
+
+Pin-only release. The icons corpus adds the optional group `style_mappings`
+layer; `schema_major` stays 3, so the support window is unchanged. The engine's
+assets pin mirrors (`assets`, `verify`, and every role that reads the pinned
+corpus), the composition fixtures and the pin-parity test move from `v2.0.1` to
+`v2.1.0`. Platform and app pins are untouched.
+
 ## 0.1.133
 
 Mirror `dotfiles-runtime v1.7.3` (defaults merge + defaults hash).
